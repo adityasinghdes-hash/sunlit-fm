@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sunlit Nature Worlds — 5 Calm Ghibli × Doraemon Environments</title>
+  <style>
+    :root {
+      --bg: #0c1419;
+      --surface: rgba(16, 26, 33, 0.84);
+      --border: rgba(235, 246, 250, 0.14);
+      --text: #f3f9fb;
+      --muted: #9eb7c2;
+      --accent: #8ad8ff;
+      --accent2: #f8d49a;
+      --accent3: #9be2b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 15% 12%, rgba(138, 216, 255, 0.22), transparent 46%),
+        radial-gradient(circle at 85% 22%, rgba(248, 212, 154, 0.16), transparent 44%),
+        radial-gradient(circle at 60% 88%, rgba(155, 226, 184, 0.16), transparent 48%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 22px;
+      transition: background 0.8s ease;
+    }
+    .studio {
+      width: 100%; max-width: 980px; background: var(--surface); backdrop-filter: blur(24px);
+      border: 1px solid var(--border); border-radius: 26px; padding: 26px 30px;
+      box-shadow: 0 32px 96px rgba(0, 0, 0, 0.55);
+    }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+    .title-group h1 { font-size: 1.52rem; font-weight: 650; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .badge {
+      font-size: 0.72rem; font-weight: 650; letter-spacing: 0.05em; text-transform: uppercase;
+      color: #0b1b24; background: linear-gradient(135deg, var(--accent), var(--accent2));
+      padding: 4px 11px; border-radius: 999px;
+    }
+    .subtitle { margin-top: 6px; color: var(--muted); font-size: 0.89rem; max-width: 620px; line-height: 1.45; }
+    .transport { display: flex; gap: 10px; align-items: center; }
+    button { font-family: inherit; cursor: pointer; border: none; transition: all 0.2s ease; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #5dc2f5);
+      color: #081822; font-weight: 700; font-size: 0.92rem; padding: 11px 22px; border-radius: 999px;
+      box-shadow: 0 6px 24px rgba(138, 216, 255, 0.30);
+    }
+    .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-primary.playing { background: linear-gradient(135deg, var(--accent2), #eab96e); box-shadow: 0 6px 24px rgba(248, 212, 154, 0.32); }
+    .btn-secondary { background: rgba(255, 255, 255, 0.06); color: var(--text); border: 1px solid var(--border); font-weight: 500; font-size: 0.85rem; padding: 10px 16px; border-radius: 999px; }
+    .btn-secondary:hover { background: rgba(255, 255, 255, 0.12); }
+    .btn-secondary:disabled { opacity: 0.5; cursor: wait; }
+
+    .viz-wrap { position: relative; height: 148px; border-radius: 18px; overflow: hidden; background: rgba(8, 15, 20, 0.72); border: 1px solid var(--border); margin-bottom: 20px; }
+    canvas { width: 100%; height: 100%; display: block; }
+    .viz-overlay { position: absolute; inset: 12px 16px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; font-size: 0.8rem; color: var(--muted); }
+    .now-playing-pill { background: rgba(11, 21, 28, 0.82); border: 1px solid var(--border); padding: 5px 12px; border-radius: 999px; color: var(--accent); font-weight: 550; }
+
+    .section-label { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+
+    .worlds-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 22px; }
+    @media (max-width: 820px) { .worlds-grid { grid-template-columns: repeat(2, 1fr); } }
+    .world-card {
+      text-align: left; padding: 13px 13px; border-radius: 16px;
+      background: rgba(255, 255, 255, 0.035); border: 1px solid var(--border); color: var(--text);
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .world-card:hover { background: rgba(255, 255, 255, 0.08); transform: translateY(-1px); }
+    .world-card.active {
+      background: rgba(138, 216, 255, 0.14); border-color: rgba(138, 216, 255, 0.60);
+      box-shadow: 0 0 0 1px rgba(138, 216, 255, 0.22) inset;
+    }
+    .world-icon { font-size: 1.25rem; }
+    .world-name { font-weight: 650; font-size: 0.85rem; line-height: 1.25; }
+    .world-meta { font-size: 0.71rem; color: var(--accent2); font-weight: 500; }
+    .world-desc { font-size: 0.72rem; color: var(--muted); line-height: 1.32; }
+
+    .mixer-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; margin-bottom: 16px; }
+    @media (max-width: 820px) { .mixer-grid { grid-template-columns: repeat(2, 1fr); } }
+    .control-card { background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border); border-radius: 14px; padding: 11px 13px; }
+    .control-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.79rem; margin-bottom: 7px; }
+    .control-top span:last-child { color: var(--accent2); font-variant-numeric: tabular-nums; font-size: 0.75rem; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+    .insight-bar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      padding-top: 13px; border-top: 1px solid var(--border); font-size: 0.79rem; color: var(--muted);
+    }
+    .insight-bar code { color: var(--accent3); background: rgba(155, 226, 184, 0.10); padding: 3px 8px; border-radius: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  </style>
+</head>
+<body>
+  <div class="studio">
+    <div class="header">
+      <div class="title-group">
+        <h1>Sunlit Nature Worlds <span id="worldBadge" class="badge">F Lydian · 74 BPM</span></h1>
+        <p id="worldSubtitle" class="subtitle">Clean blue sky, drifting white clouds, wide stereo air — Ghibli felt piano + Doraemon flute, effortlessly simple yet richly alive.</p>
+      </div>
+      <div class="transport">
+        <button id="playBtn" class="btn-primary">▶ Play World</button>
+        <button id="exportBtn" class="btn-secondary">⬇ Export WAV</button>
+      </div>
+    </div>
+
+    <div class="viz-wrap">
+      <canvas id="viz"></canvas>
+      <div class="viz-overlay">
+        <div id="statusPill" class="now-playing-pill">Ready · Choose a Sunlit World</div>
+        <div id="barCounter">Bar 01 · Fmaj7</div>
+      </div>
+    </div>
+
+    <div class="section-label">
+      <span>5 Targeted Sunlit Environments (Click to switch seamlessly)</span>
+      <span id="widthHint">Stereo Field: Wide Horizon</span>
+    </div>
+
+    <div class="worlds-grid">
+      <button class="world-card active" data-world="sky">
+        <span class="world-icon">☁️</span>
+        <span class="world-name">01 · Blue Sky & Clouds</span>
+        <span class="world-meta">F Lydian · 74 BPM</span>
+        <span class="world-desc">Weightless floating wonder, wide silk breeze & airy flute</span>
+      </button>
+      <button class="world-card" data-world="koyal">
+        <span class="world-icon">🌿</span>
+        <span class="world-name">02 · Koyal & Greenery</span>
+        <span class="world-meta">G Maj9 · 82 BPM</span>
+        <span class="world-desc">Sunlit morning garden, distant Koyal birdsong & warm guitar</span>
+      </button>
+      <button class="world-card" data-world="mountains">
+        <span class="world-icon">🏔️</span>
+        <span class="world-name">03 · Mountain Breeze</span>
+        <span class="world-meta">C Open 5ths · 70 BPM</span>
+        <span class="world-desc">Vast fresh peaks, valley flute echo & warm cello horizon</span>
+      </button>
+      <button class="world-card" data-world="flowers">
+        <span class="world-icon">🌼</span>
+        <span class="world-name">04 · Flower Meadow</span>
+        <span class="world-meta">D Major · 86 BPM</span>
+        <span class="world-desc">Sunny petals dancing, playful piano, plucks & chimes</span>
+      </button>
+      <button class="world-card" data-world="home">
+        <span class="world-icon">☀️</span>
+        <span class="world-name">05 · Golden Home</span>
+        <span class="world-meta">E♭ Major · 72 BPM</span>
+        <span class="world-desc">Warm sunlit window, Ghibli sunset chords & open-arms peace</span>
+      </button>
+    </div>
+
+    <div class="section-label"><span>Live Environment & Instrument Mix</span></div>
+    <div class="mixer-grid">
+      <div class="control-card"><div class="control-top"><span>🎹 Ghibli Felt Piano</span><span id="val-piano">86%</span></div><input id="sl-piano" type="range" min="0" max="100" value="86" /></div>
+      <div class="control-card"><div class="control-top"><span>🪈 Doraemon Flute</span><span id="val-flute">84%</span></div><input id="sl-flute" type="range" min="0" max="100" value="84" /></div>
+      <div class="control-card"><div class="control-top"><span>🎸 Soft Plucks / Harp</span><span id="val-pluck">68%</span></div><input id="sl-pluck" type="range" min="0" max="100" value="68" /></div>
+      <div class="control-card"><div class="control-top"><span>🎻 Warm Cello / Air</span><span id="val-pad">74%</span></div><input id="sl-pad" type="range" min="0" max="100" value="74" /></div>
+      <div class="control-card"><div class="control-top"><span>✨ Sky Chimes / Box</span><span id="val-chime">64%</span></div><input id="sl-chime" type="range" min="0" max="100" value="64" /></div>
+      <div class="control-card"><div class="control-top"><span>🐦 Koyal / Nature Birds</span><span id="val-bird">70%</span></div><input id="sl-bird" type="range" min="0" max="100" value="70" /></div>
+      <div class="control-card"><div class="control-top"><span>🍃 Wide Wind Breeze</span><span id="val-wind">65%</span></div><input id="sl-wind" type="range" min="0" max="100" value="65" /></div>
+      <div class="control-card"><div class="control-top"><span>🌊 Deep Warm Sub</span><span id="val-sub">74%</span></div><input id="sl-sub" type="range" min="0" max="100" value="74" /></div>
+    </div>
+
+    <div class="insight-bar">
+      <div id="chordInfo">Harmony: <code>Fmaj7 → G/F → Em7 → Am9 → Dm9 → G13 → Bbmaj7 → C9sus4</code></div>
+      <div id="essenceInfo">Brain Essence: <code>Lydian #4 = weightless sunlit sky</code></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    //  SUNLIT NATURE WORLDS — 5 Psychoacoustic Ghibli × Doraemon Environments
+    // =========================================================================
+
+    const M = {
+      C1:24,D1:26,Eb1:27,E1:28,F1:29,Fs1:30,G1:31,Ab1:32,A1:33,Bb1:34,B1:35,
+      C2:36,D2:38,Eb2:39,E2:40,F2:41,Fs2:42,G2:43,Ab2:44,A2:45,Bb2:46,B2:47,
+      C3:48,Cs3:49,D3:50,Eb3:51,E3:52,F3:53,Fs3:54,G3:55,Ab3:56,A3:57,Bb3:58,B3:59,
+      C4:60,Cs4:61,D4:62,Eb4:63,E4:64,F4:65,Fs4:66,G4:67,Ab4:68,A4:69,Bb4:70,B4:71,
+      C5:72,Cs5:73,D5:74,Eb5:75,E5:76,F5:77,Fs5:78,G5:79,Ab5:80,A5:81,Bb5:82,B5:83,
+      C6:84,D6:86,Eb6:87,E6:88,F6:89,Fs6:90,G6:91,A6:93
+    };
+    const m2f = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+    // 5 Curated Worlds — each has distinct harmony, flute melody, pluck texture, wind filter, and bird behavior
+    const WORLDS = {
+      sky: {
+        name: "01 · Blue Sky & White Clouds",
+        badge: "F Lydian · 74 BPM",
+        bpm: 74,
+        windFreq: 640,
+        koyalChance: 0.15,
+        subtitle: "Clean blue sky, drifting white clouds, wide stereo air — F Lydian raised-4th magic for weightless calm.",
+        chordText: "Fmaj7 → G/F → Em7 → Am9 → Dm9 → G13 → Bbmaj7 → C9sus4",
+        essence: "Lydian #4 (B♮ over F) = floating in sunlight",
+        widthLabel: "Stereo Field: Wide Blue Horizon",
+        colors: ["rgba(138,216,255,0.88)", "rgba(248,212,154,0.80)", "rgba(210,242,255,0.72)"],
+        chords: [
+          { name: "Fmaj7",   sub: M.F1, piano: [M.F3, M.C4, M.E4, M.A4, M.B4],  pad: [M.F3, M.A3, M.C4, M.E4] },
+          { name: "G/F",     sub: M.F1, piano: [M.F3, M.B3, M.D4, M.G4, M.A4],  pad: [M.F3, M.B3, M.D4, M.G4] },
+          { name: "Em7",     sub: M.E1, piano: [M.E3, M.B3, M.D4, M.G4, M.B4],  pad: [M.E3, M.G3, M.B3, M.D4] },
+          { name: "Am9",     sub: M.A1, piano: [M.A2, M.E3, M.B3, M.C4, M.G4],  pad: [M.A2, M.E3, M.G3, M.B3] },
+          { name: "Dm9",     sub: M.D2, piano: [M.D3, M.A3, M.E4, M.F4, M.A4],  pad: [M.D3, M.F3, M.A3, M.E4] },
+          { name: "G13",     sub: M.G1, piano: [M.G2, M.F3, M.B3, M.E4, M.A4],  pad: [M.G2, M.B3, M.D4, M.E4] },
+          { name: "Bbmaj7",  sub: M.Bb1,piano: [M.Bb2,M.F3, M.A3, M.D4, M.F4],  pad: [M.Bb2,M.D3, M.F3, M.A3] },
+          { name: "C9sus4",  sub: M.C2, piano: [M.C3, M.G3, M.Bb3,M.D4, M.F4],  pad: [M.C3, M.F3, M.G3, M.D4] }
+        ],
+        flute: [
+          [[0, M.A5, 8, 0.72], [8, M.G5, 4, 0.64], [12, M.E5, 4, 0.62]],
+          [[0, M.B5, 8, 0.76], [8, M.A5, 6, 0.68]],
+          [[0, M.G5, 6, 0.70], [6, M.E5, 4, 0.64], [10, M.D5, 6, 0.62]],
+          [[0, M.E5, 10, 0.72], [12, M.C5, 4, 0.58]],
+          [[0, M.F5, 6, 0.74], [6, M.A5, 6, 0.78], [12, M.G5, 4, 0.66]],
+          [[0, M.E5, 8, 0.70], [8, M.D5, 8, 0.64]],
+          [[0, M.D5, 6, 0.72], [6, M.F5, 6, 0.76], [12, M.A5, 4, 0.72]],
+          [[0, M.G5, 12, 0.74]]
+        ]
+      },
+
+      koyal: {
+        name: "02 · Koyal & Sunlit Greenery",
+        badge: "G Major 9 · 82 BPM",
+        bpm: 82,
+        windFreq: 490,
+        koyalChance: 0.72, // Signature Indian Koyal birdsong in the morning greenery!
+        subtitle: "Warm morning mango trees, fresh green leaves, smiling G Major 9 guitar & distant Koyal birdsong.",
+        chordText: "Gmaj9 → D/F♯ → Em9 → Bm7 → Cmaj9 → G/B → Am9 → D13sus4",
+        essence: "G Major pentatonic + distant Koyal call = sunny childhood morning",
+        widthLabel: "Stereo Field: Sunlit Garden Canopy",
+        colors: ["rgba(155,226,184,0.88)", "rgba(248,212,154,0.82)", "rgba(138,216,255,0.70)"],
+        chords: [
+          { name: "Gmaj9",   sub: M.G1, piano: [M.G3, M.D4, M.Fs4, M.A4, M.B4], pad: [M.G3, M.B3, M.D4, M.Fs4] },
+          { name: "D/F♯",    sub: M.Fs1,piano: [M.Fs3,M.D4, M.A4, M.D5, M.Fs4], pad: [M.Fs3,M.A3, M.D4, M.E4] },
+          { name: "Em9",     sub: M.E1, piano: [M.E3, M.B3, M.Fs4, M.G4, M.D5], pad: [M.E3, M.G3, M.B3, M.Fs4] },
+          { name: "Bm7",     sub: M.B1, piano: [M.B2, M.Fs3,M.A3, M.D4, M.Fs4], pad: [M.B2, M.D3, M.Fs3, M.A3] },
+          { name: "Cmaj9",   sub: M.C2, piano: [M.C3, M.G3, M.B3, M.D4, M.E4],  pad: [M.C3, M.E3, M.G3, M.B3] },
+          { name: "G/B",     sub: M.B1, piano: [M.B2, M.G3, M.D4, M.G4, M.A4],  pad: [M.B2, M.D3, M.G3, M.A3] },
+          { name: "Am9",     sub: M.A1, piano: [M.A2, M.E3, M.G3, M.B3, M.C4],  pad: [M.A2, M.C3, M.E3, M.B3] },
+          { name: "D13sus4", sub: M.D2, piano: [M.D3, M.G3, M.A3, M.C4, M.B4],  pad: [M.D3, M.G3, M.A3, M.E4] }
+        ],
+        flute: [
+          [[0, M.B5, 4, 0.74], [4, M.A5, 4, 0.68], [8, M.G5, 6, 0.72], [14, M.D5, 2, 0.58]],
+          [[0, M.Fs5, 6, 0.74], [6, M.A5, 4, 0.70], [10, M.G5, 6, 0.66]],
+          [[0, M.E5, 4, 0.68], [4, M.G5, 4, 0.72], [8, M.B5, 6, 0.78], [14, M.A5, 2, 0.66]],
+          [[0, M.Fs5, 10, 0.72], [12, M.D5, 4, 0.60]],
+          [[0, M.E5, 6, 0.74], [6, M.G5, 4, 0.72], [10, M.A5, 6, 0.76]],
+          [[0, M.B5, 6, 0.78], [6, M.G5, 4, 0.70], [10, M.D5, 6, 0.66]],
+          [[0, M.E5, 6, 0.72], [6, M.D5, 4, 0.66], [10, M.C5, 6, 0.64]],
+          [[0, M.A4, 4, 0.64], [4, M.D5, 4, 0.70], [8, M.G5, 8, 0.78]]
+        ]
+      },
+
+      mountains: {
+        name: "03 · Mountain Ridge & Cool Wind",
+        badge: "C Open 5ths · 70 BPM",
+        bpm: 70,
+        windFreq: 390,
+        koyalChance: 0.25,
+        subtitle: "Vast green peaks, crisp mountain wind, open fifths & valley-echoing flute for deep breath and clarity.",
+        chordText: "Cmaj9 → G/B → Am11 → Em7 → Fmaj7#11 → C/E → Dm11 → G9sus4",
+        essence: "Open fifths + 4s mountain valley echo = physical vastness",
+        widthLabel: "Stereo Field: Vast Mountain Valley",
+        colors: ["rgba(128,208,238,0.86)", "rgba(155,226,184,0.80)", "rgba(220,235,248,0.74)"],
+        chords: [
+          { name: "Cmaj9",    sub: M.C2, piano: [M.C3, M.G3, M.D4, M.E4, M.B4],  pad: [M.C3, M.G3, M.D4, M.E4] },
+          { name: "G/B",      sub: M.B1, piano: [M.B2, M.G3, M.D4, M.G4, M.A4],  pad: [M.B2, M.D3, M.G3, M.D4] },
+          { name: "Am11",     sub: M.A1, piano: [M.A2, M.E3, M.G3, M.C4, M.D4],  pad: [M.A2, M.E3, M.B3, M.C4] },
+          { name: "Em7",      sub: M.E1, piano: [M.E3, M.B3, M.D4, M.G4, M.A4],  pad: [M.E3, M.B3, M.D4, M.G4] },
+          { name: "Fmaj7#11", sub: M.F1, piano: [M.F3, M.C4, M.E4, M.A4, M.B4],  pad: [M.F3, M.A3, M.C4, M.E4] },
+          { name: "C/E",      sub: M.E1, piano: [M.E3, M.C4, M.G4, M.D5, M.E5],  pad: [M.E3, M.G3, M.C4, M.D4] },
+          { name: "Dm11",     sub: M.D2, piano: [M.D3, M.A3, M.C4, M.F4, M.G4],  pad: [M.D3, M.F3, M.A3, M.C4] },
+          { name: "G9sus4",   sub: M.G1, piano: [M.G2, M.D3, M.F3, M.A3, M.C4],  pad: [M.G2, M.C3, M.D3, M.A3] }
+        ],
+        flute: [
+          [[0, M.G5, 10, 0.74], [10, M.E5, 6, 0.66]],
+          [[0, M.D5, 8, 0.70], [8, M.G5, 8, 0.74]],
+          [[0, M.A5, 8, 0.78], [8, M.G5, 4, 0.68], [12, M.E5, 4, 0.64]],
+          [[0, M.D5, 12, 0.68]],
+          [[0, M.C5, 6, 0.72], [6, M.E5, 6, 0.76], [12, M.B5, 4, 0.78]],
+          [[0, M.G5, 10, 0.74], [10, M.E5, 6, 0.66]],
+          [[0, M.F5, 6, 0.72], [6, M.E5, 4, 0.66], [10, M.D5, 6, 0.64]],
+          [[0, M.C5, 12, 0.72]]
+        ]
+      },
+
+      flowers: {
+        name: "04 · Wildflower Meadow",
+        badge: "D Major · 86 BPM",
+        bpm: 86,
+        windFreq: 580,
+        koyalChance: 0.45,
+        subtitle: "Dancing wildflowers in warm sunlight — light Ghibli piano, sparkling harp plucks & joyful Doraemon flute.",
+        chordText: "Dmaj9 → F♯m7 → Gmaj9 → A6add9 → Bm9 → F♯m7 → Gmaj7 → Gm6 → Dmaj9",
+        essence: "Dancing 8th-note plucks + Gm6 sunset smile = pure sunny joy",
+        widthLabel: "Stereo Field: Dancing Petal Sparkles",
+        colors: ["rgba(248,212,154,0.88)", "rgba(244,174,196,0.82)", "rgba(155,226,184,0.78)"],
+        chords: [
+          { name: "Dmaj9",  sub: M.D2, piano: [M.D3, M.A3, M.E4, M.Fs4, M.A4], pad: [M.D3, M.A3, M.Cs4, M.Fs4] },
+          { name: "F♯m7",   sub: M.Fs1,piano: [M.Fs3,M.Cs4,M.E4, M.A4, M.Cs5], pad: [M.Fs3,M.A3, M.Cs4, M.E4] },
+          { name: "Gmaj9",  sub: M.G1, piano: [M.G3, M.D4, M.Fs4,M.A4, M.B4],  pad: [M.G3, M.B3, M.D4, M.Fs4] },
+          { name: "A6add9", sub: M.A1, piano: [M.A2, M.E3, M.Fs3,M.B3, M.Cs4], pad: [M.A2, M.E3, M.Fs3, M.Cs4] },
+          { name: "Bm9",    sub: M.B1, piano: [M.B2, M.Fs3,M.Cs4,M.D4, M.A4],  pad: [M.B2, M.Fs3,M.A3, M.D4] },
+          { name: "F♯m7/A", sub: M.A1, piano: [M.A2, M.Fs3,M.Cs4,M.E4, M.A4],  pad: [M.A2, M.Fs3,M.Cs4, M.E4] },
+          { name: "Gm6 ✨", sub: M.G1, piano: [M.G3, M.D4, M.E4, M.Bb4, M.D5], pad: [M.G3, M.Bb3,M.D4, M.E4] },
+          { name: "Dmaj9",  sub: M.D2, piano: [M.D3, M.A3, M.Cs4,M.E4, M.Fs4], pad: [M.D3, M.A3, M.Cs4, M.Fs4] }
+        ],
+        flute: [
+          [[0, M.Fs5, 4, 0.74], [4, M.A5, 4, 0.78], [8, M.Fs5, 4, 0.70], [12, M.E5, 4, 0.66]],
+          [[0, M.Cs5, 6, 0.72], [6, M.E5, 4, 0.68], [10, M.Fs5, 6, 0.74]],
+          [[0, M.B4, 4, 0.68], [4, M.D5, 4, 0.72], [8, M.G5, 4, 0.78], [12, M.Fs5, 4, 0.72]],
+          [[0, M.E5, 8, 0.74], [8, M.Cs5, 4, 0.66], [12, M.D5, 4, 0.68]],
+          [[0, M.Fs5, 4, 0.76], [4, M.A5, 6, 0.82], [10, M.B5, 4, 0.78], [14, M.A5, 2, 0.68]],
+          [[0, M.Fs5, 6, 0.74], [6, M.E5, 4, 0.68], [10, M.D5, 6, 0.66]],
+          [[0, M.Bb4, 6, 0.76], [6, M.D5, 4, 0.74], [10, M.E5, 6, 0.76]],
+          [[0, M.Fs5, 4, 0.74], [4, M.E5, 4, 0.68], [8, M.D5, 8, 0.80]]
+        ]
+      },
+
+      home: {
+        name: "05 · Golden Afternoon Home",
+        badge: "E♭ Major · 72 BPM",
+        bpm: 72,
+        windFreq: 440,
+        koyalChance: 0.20,
+        subtitle: "Warm golden light through open windows — velvety E♭ Major Ghibli piano, cello hug & peaceful Doraemon sunset.",
+        chordText: "Ebmaj9 → Gm7 → Abmaj9 → Bb13sus4 → Cm9 → Gm7 → Abmaj7 → Abm6 → Ebmaj9",
+        essence: "Velvety E♭ Major + Abm6 home resolution = open-arms peace",
+        widthLabel: "Stereo Field: Warm Sunlit Room",
+        colors: ["rgba(248,200,138,0.90)", "rgba(236,162,168,0.82)", "rgba(182,226,204,0.72)"],
+        chords: [
+          { name: "Ebmaj9",  sub: M.Eb2, piano: [M.Eb3, M.Bb3, M.F4, M.G4, M.Bb4], pad: [M.Eb3, M.G3, M.Bb3, M.D4] },
+          { name: "Gm7",     sub: M.G1,  piano: [M.G3,  M.D4,  M.F4, M.Bb4,M.D5],  pad: [M.G3,  M.Bb3,M.D4,  M.F4] },
+          { name: "Abmaj9",  sub: M.Ab1, piano: [M.Ab2, M.Eb3, M.G3, M.Bb3,M.C4],  pad: [M.Ab2, M.C3, M.Eb3, M.G3] },
+          { name: "Bb13sus4",sub: M.Bb1, piano: [M.Bb2, M.Eb3, M.F3, M.Ab3,M.G4],  pad: [M.Bb2, M.Eb3,M.F3,  M.C4] },
+          { name: "Cm9",     sub: M.C2,  piano: [M.C3,  M.G3,  M.D4, M.Eb4,M.Bb4], pad: [M.C3,  M.Eb3,M.G3,  M.D4] },
+          { name: "Gm7/Bb",  sub: M.Bb1, piano: [M.Bb2, M.G3,  M.D4, M.F4, M.Bb4], pad: [M.Bb2, M.D3, M.G3,  M.F4] },
+          { name: "Abm6 ✨", sub: M.Ab1, piano: [M.Ab2, M.Eb3, M.F3, M.B3, M.Eb4], pad: [M.Ab2, M.B2, M.Eb3, M.F3] },
+          { name: "Ebmaj9",  sub: M.Eb2, piano: [M.Eb3, M.Bb3, M.D4, M.F4, M.G4],  pad: [M.Eb3, M.G3, M.Bb3, M.D4] }
+        ],
+        flute: [
+          [[0, M.G5, 6, 0.72], [6, M.F5, 2, 0.64], [8, M.Eb5, 8, 0.70]],
+          [[0, M.D5, 8, 0.72], [8, M.F5, 4, 0.68], [12, M.Eb5, 4, 0.62]],
+          [[0, M.C5, 6, 0.70], [6, M.Eb5, 4, 0.72], [10, M.G5, 6, 0.76]],
+          [[0, M.F5, 10, 0.72], [12, M.Eb5, 4, 0.60]],
+          [[0, M.G5, 4, 0.74], [4, M.Bb5, 6, 0.80], [10, M.G5, 6, 0.70]],
+          [[0, M.F5, 6, 0.72], [6, M.D5, 4, 0.66], [10, M.Bb4, 6, 0.64]],
+          [[0, M.B4, 8, 0.76], [8, M.Eb5, 4, 0.72], [12, M.F5, 4, 0.70]],
+          [[0, M.G5, 4, 0.72], [4, M.F5, 4, 0.66], [8, M.Eb5, 8, 0.78]]
+        ]
+      }
+    };
+
+    const PIANO_ARP = [
+      [0, 0, 0.72, 10], [2, 1, 0.56, 8], [4, 2, 0.64, 8], [6, 3, 0.60, 6],
+      [8, 1, 0.50, 8],  [10, 4, 0.62, 6], [12, 2, 0.54, 6], [14, 3, 0.48, 4]
+    ];
+
+    const state = {
+      isPlaying: false,
+      worldKey: "sky",
+      gains: { piano: 0.86, flute: 0.84, pluck: 0.68, pad: 0.74, chime: 0.64, bird: 0.70, wind: 0.65, sub: 0.74 }
+    };
+
+    let ctx = null, analyser, busPiano, busFlute, busPluck, busPad, busChime, busBird, busWind, busSub;
+    let windSource = null, windFilter = null, schedulerTimer = null, nextStepTime = 0, currentStep = 0;
+
+    function createWideReverbIR(audioCtx, duration = 3.8, decay = 2.3) {
+      const rate = audioCtx.sampleRate, len = Math.floor(rate * duration), ir = audioCtx.createBuffer(2, len, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch); let lp = 0;
+        for (let i = 0; i < len; i++) { lp = lp * 0.81 + (Math.random()*2-1) * 0.19; d[i] = lp * Math.pow(1 - i/len, decay) * 0.86; }
+      }
+      return ir;
+    }
+
+    function buildAudioGraph(audioCtx) {
+      const master = audioCtx.createGain(); master.gain.value = 0.94;
+      const comp = audioCtx.createDynamicsCompressor(); comp.threshold.value = -13; comp.knee.value = 20; comp.ratio.value = 2.6; comp.attack.value = 0.018; comp.release.value = 0.25;
+      const warmEQ = audioCtx.createBiquadFilter(); warmEQ.type = "highshelf"; warmEQ.frequency.value = 6000; warmEQ.gain.value = -2.2;
+
+      const reverb = audioCtx.createConvolver(); reverb.buffer = createWideReverbIR(audioCtx, 3.8, 2.3);
+      const revRet = audioCtx.createGain(); revRet.gain.value = 0.48;
+
+      // Wide stereo valley echo for flute & chimes
+      const delL = audioCtx.createDelay(1.6), delR = audioCtx.createDelay(1.6);
+      delL.delayTime.value = 0.44; delR.delayTime.value = 0.66;
+      const delLP = audioCtx.createBiquadFilter(); delLP.type = "lowpass"; delLP.frequency.value = 1900;
+      const delFb = audioCtx.createGain(); delFb.gain.value = 0.28;
+      const delRet = audioCtx.createGain(); delRet.gain.value = 0.24;
+      delL.connect(delLP); delLP.connect(delR); delR.connect(delFb); delFb.connect(delL);
+      delL.connect(delRet); delR.connect(delRet);
+
+      const gPiano = audioCtx.createGain(); gPiano.gain.value = state.gains.piano * 0.72;
+      const gFlute = audioCtx.createGain(); gFlute.gain.value = state.gains.flute * 0.56;
+      const gPluck = audioCtx.createGain(); gPluck.gain.value = state.gains.pluck * 0.52;
+      const gPad   = audioCtx.createGain(); gPad.gain.value   = state.gains.pad   * 0.48;
+      const gChime = audioCtx.createGain(); gChime.gain.value = state.gains.chime * 0.44;
+      const gBird  = audioCtx.createGain(); gBird.gain.value  = state.gains.bird  * 0.42;
+      const gWind  = audioCtx.createGain(); gWind.gain.value  = state.gains.wind  * 0.18;
+      const gSub   = audioCtx.createGain(); gSub.gain.value   = state.gains.sub   * 0.66;
+
+      const pianoLP = audioCtx.createBiquadFilter(); pianoLP.type = "lowpass"; pianoLP.frequency.value = 2350;
+      gPiano.connect(pianoLP); pianoLP.connect(master); pianoLP.connect(reverb);
+
+      gFlute.connect(master); gFlute.connect(reverb); gFlute.connect(delL);
+      gPluck.connect(master); gPluck.connect(reverb);
+      gPad.connect(master);   gPad.connect(reverb);
+      gChime.connect(master); gChime.connect(reverb); gChime.connect(delL);
+      gBird.connect(master);  gBird.connect(reverb);
+      gWind.connect(master);  gWind.connect(reverb);
+      gSub.connect(master);
+
+      reverb.connect(revRet); revRet.connect(master); delRet.connect(master);
+      master.connect(warmEQ); warmEQ.connect(comp);
+      return { output: comp, gPiano, gFlute, gPluck, gPad, gChime, gBird, gWind, gSub };
+    }
+
+    // Wide Stereo Slow-Panning Nature Breeze
+    function startWideWind(audioCtx, destNode, centerFreq = 540, durationSec = null) {
+      const rate = audioCtx.sampleRate, len = durationSec ? Math.floor(rate * durationSec) : rate * 14;
+      const buf = audioCtx.createBuffer(2, len, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = buf.getChannelData(ch); let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < len; i++) {
+          const w = Math.random()*2-1;
+          b0 = 0.997*b0 + w*0.029; b1 = 0.985*b1 + w*0.032; b2 = 0.950*b2 + w*0.048;
+          // Stereo drifting breeze swell (L and R breathe out of phase = wide open sky!)
+          const swell = 0.58 + 0.42 * Math.sin((i/rate) * 0.28 + ch * 2.2);
+          d[i] = (b0 + b1 + b2) * 0.36 * swell;
+        }
+      }
+      const src = audioCtx.createBufferSource(); src.buffer = buf; src.loop = !durationSec;
+      const filter = audioCtx.createBiquadFilter(); filter.type = "bandpass"; filter.frequency.value = centerFreq; filter.Q.value = 0.52;
+      src.connect(filter); filter.connect(destNode); src.start(0);
+      return { src, filter };
+    }
+
+    // 1. Ghibli Felt Piano
+    function triggerFeltPiano(audioCtx, dest, time, midiNote, vel, durSec) {
+      const freq = m2f(midiNote);
+      const o1 = audioCtx.createOscillator(); o1.type = "triangle"; o1.frequency.setValueAtTime(freq, time);
+      const o2 = audioCtx.createOscillator(); o2.type = "sine"; o2.frequency.setValueAtTime(freq*2, time);
+      const g2 = audioCtx.createGain(); g2.gain.setValueAtTime(0.20, time); g2.gain.exponentialRampToValueAtTime(0.015, time + durSec*0.65);
+      const env = audioCtx.createGain();
+      env.gain.setValueAtTime(0.0001, time);
+      env.gain.linearRampToValueAtTime(vel*0.36, time + 0.024);
+      env.gain.exponentialRampToValueAtTime(vel*0.14, time + 0.48);
+      env.gain.exponentialRampToValueAtTime(0.0001, time + Math.max(0.9, durSec + 0.7));
+      const pan = audioCtx.createStereoPanner(); pan.pan.setValueAtTime(Math.max(-0.55, Math.min(0.55, (midiNote - 64) * 0.028)), time);
+      o1.connect(env); o2.connect(g2); g2.connect(env); env.connect(pan); pan.connect(dest);
+      const stopAt = time + Math.max(1.0, durSec + 0.75); o1.start(time); o2.start(time); o1.stop(stopAt); o2.stop(stopAt);
+    }
+
+    // 2. Doraemon Breathy Wooden Flute
+    function triggerFlute(audioCtx, dest, time, midiNote, durSec, vel) {
+      const freq = m2f(midiNote);
+      const osc = audioCtx.createOscillator(); osc.type = "sine";
+      osc.frequency.setValueAtTime(freq * 0.992, time);
+      osc.frequency.exponentialRampToValueAtTime(freq, time + 0.10);
+
+      const over = audioCtx.createOscillator(); over.type = "triangle"; over.frequency.setValueAtTime(freq * 2, time);
+      const og = audioCtx.createGain(); og.gain.setValueAtTime(0.07, time);
+
+      const vib = audioCtx.createOscillator(); vib.type = "sine"; vib.frequency.setValueAtTime(5.0, time);
+      const vd = audioCtx.createGain(); vd.gain.setValueAtTime(0.01, time); vd.gain.linearRampToValueAtTime(freq * 0.0065, time + Math.min(0.45, durSec * 0.55));
+      vib.connect(vd); vd.connect(osc.frequency);
+
+      const env = audioCtx.createGain();
+      env.gain.setValueAtTime(0.0001, time);
+      env.gain.linearRampToValueAtTime(vel * 0.32, time + 0.14);
+      env.gain.setValueAtTime(vel * 0.27, time + Math.max(0.2, durSec - 0.18));
+      env.gain.exponentialRampToValueAtTime(0.0001, time + durSec + 0.22);
+
+      const pan = audioCtx.createStereoPanner(); pan.pan.setValueAtTime(0.16, time);
+      osc.connect(env); over.connect(og); og.connect(env); env.connect(pan); pan.connect(dest);
+      const stopAt = time + durSec + 0.28; osc.start(time); over.start(time); vib.start(time);
+      osc.stop(stopAt); over.stop(stopAt); vib.stop(stopAt);
+    }
+
+    // 3. Soft Harp / Acoustic Pluck
+    function triggerPluck(audioCtx, dest, time, midiNote, vel, panVal) {
+      const freq = m2f(midiNote);
+      const osc = audioCtx.createOscillator(); osc.type = "triangle"; osc.frequency.setValueAtTime(freq, time);
+      const lp = audioCtx.createBiquadFilter(); lp.type = "lowpass";
+      lp.frequency.setValueAtTime(freq * 4.5, time);
+      lp.frequency.exponentialRampToValueAtTime(Math.max(350, freq * 1.3), time + 0.65);
+      const env = audioCtx.createGain();
+      env.gain.setValueAtTime(0.0001, time);
+      env.gain.linearRampToValueAtTime(vel * 0.34, time + 0.010);
+      env.gain.exponentialRampToValueAtTime(0.0001, time + 1.45);
+      const pan = audioCtx.createStereoPanner(); pan.pan.setValueAtTime(panVal, time);
+      osc.connect(lp); lp.connect(env); env.connect(pan); pan.connect(dest);
+      osc.start(time); osc.stop(time + 1.5);
+    }
+
+    // 4. Wide Warm Cello / Sky Strings Pad
+    function triggerWarmPad(audioCtx, dest, time, notes, durSec) {
+      const lp = audioCtx.createBiquadFilter(); lp.type = "lowpass";
+      lp.frequency.setValueAtTime(520, time);
+      lp.frequency.linearRampToValueAtTime(980, time + durSec * 0.5);
+      lp.frequency.linearRampToValueAtTime(580, time + durSec);
+      const env = audioCtx.createGain();
+      env.gain.setValueAtTime(0.0001, time);
+      env.gain.linearRampToValueAtTime(0.105, time + durSec * 0.4);
+      env.gain.setValueAtTime(0.09, time + durSec * 0.75);
+      env.gain.exponentialRampToValueAtTime(0.0001, time + durSec + 0.7);
+      lp.connect(env); env.connect(dest);
+      notes.forEach((m, idx) => {
+        const f = m2f(m);
+        [-5, 5].forEach((det) => {
+          const osc = audioCtx.createOscillator(); osc.type = idx === 0 ? "triangle" : "sawtooth";
+          osc.frequency.setValueAtTime(f, time); osc.detune.setValueAtTime(det, time);
+          osc.connect(lp); osc.start(time); osc.stop(time + durSec + 0.75);
+        });
+      });
+    }
+
+    // 5. Sky Chime / Music Box Sparkle
+    function triggerChime(audioCtx, dest, time, midiNote, vel, panVal) {
+      const freq = m2f(midiNote);
+      const osc = audioCtx.createOscillator(); osc.type = "sine"; osc.frequency.setValueAtTime(freq, time);
+      const env = audioCtx.createGain();
+      env.gain.setValueAtTime(0.0001, time); env.gain.linearRampToValueAtTime(vel * 0.30, time + 0.008);
+      env.gain.exponentialRampToValueAtTime(0.0001, time + 2.0);
+      const pan = audioCtx.createStereoPanner(); pan.pan.setValueAtTime(panVal, time);
+      osc.connect(env); env.connect(pan); pan.connect(dest);
+      osc.start(time); osc.stop(time + 2.1);
+    }
+
+    // 6. Authentic Distant Indian Koyal (Asian Koel) Birdsong Call ("Koo-oo... Koo-oo")
+    function triggerKoyalBird(audioCtx, dest, time, panVal) {
+      // Classic Koel two-note rising flute-like call (~920Hz -> 1320Hz, second call slightly higher & brighter!)
+      const calls = [
+        { offset: 0.00, f1: 880,  f2: 1280, dur: 0.34, amp: 0.14 },
+        { offset: 0.62, f1: 960,  f2: 1410, dur: 0.38, amp: 0.17 }
+      ];
+      calls.forEach((c) => {
+        const t = time + c.offset;
+        const osc = audioCtx.createOscillator(); osc.type = "sine";
+        osc.frequency.setValueAtTime(c.f1, t);
+        osc.frequency.exponentialRampToValueAtTime(c.f2, t + c.dur * 0.72);
+        osc.frequency.exponentialRampToValueAtTime(c.f2 * 0.96, t + c.dur);
+
+        const env = audioCtx.createGain();
+        env.gain.setValueAtTime(0.0001, t);
+        env.gain.linearRampToValueAtTime(c.amp, t + 0.07);
+        env.gain.exponentialRampToValueAtTime(0.0001, t + c.dur);
+
+        const pan = audioCtx.createStereoPanner(); pan.pan.setValueAtTime(panVal, t);
+        osc.connect(env); env.connect(pan); pan.connect(dest);
+        osc.start(t); osc.stop(t + c.dur + 0.05);
+      });
+    }
+
+    // 7. Deep Warm Sub
+    function triggerSub(audioCtx, dest, time, midiNote, durSec) {
+      const freq = m2f(midiNote);
+      const o1 = audioCtx.createOscillator(); o1.type = "sine"; o1.frequency.setValueAtTime(freq, time);
+      const o2 = audioCtx.createOscillator(); o2.type = "triangle"; o2.frequency.setValueAtTime(freq*2, time);
+      const o2g = audioCtx.createGain(); o2g.gain.setValueAtTime(0.11, time);
+      const lp = audioCtx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.setValueAtTime(135, time);
+      const env = audioCtx.createGain();
+      env.gain.setValueAtTime(0.0001, time); env.gain.linearRampToValueAtTime(0.50, time + 0.18);
+      env.gain.setValueAtTime(0.45, time + Math.max(0.25, durSec - 0.35));
+      env.gain.exponentialRampToValueAtTime(0.0001, time + durSec);
+      o1.connect(lp); o2.connect(o2g); o2g.connect(lp); lp.connect(env); env.connect(dest);
+      o1.start(time); o2.start(time); o1.stop(time + durSec + 0.08); o2.stop(time + durSec + 0.08);
+    }
+
+    function scheduleStep(audioCtx, graph, stepNum, time, worldKey, uiCallback) {
+      const world = WORLDS[worldKey];
+      const barIndex = Math.floor(stepNum / 16);
+      const stepInBar = stepNum % 16;
+      const chordIdx = barIndex % 8;
+      const chord = world.chords[chordIdx];
+      const stepDur = (60 / world.bpm) / 4;
+      const barDur = stepDur * 16;
+      const cycleBar = barIndex % 16; // 16-bar natural breathing arc (intro -> bloom -> open sky)
+      const isIntro = cycleBar < 2;
+
+      const t = Math.max(audioCtx.currentTime, time + ((stepInBar%2===1)?stepDur*0.06:0) + (Math.random()-0.5)*0.015);
+
+      // 1. Ghibli Felt Piano
+      for (const [s, idx, vel, dSteps] of PIANO_ARP) {
+        if (s === stepInBar) {
+          if (isIntro && s > 8) continue;
+          triggerFeltPiano(audioCtx, graph.gPiano, t, chord.piano[idx], vel, dSteps * stepDur);
+        }
+      }
+
+      // 2. Doraemon Breathy Flute (enters gracefully on bar 3+)
+      if (!isIntro) {
+        for (const [s, m, dSteps, vel] of world.flute[chordIdx]) {
+          if (s === stepInBar) triggerFlute(audioCtx, graph.gFlute, t, m, dSteps * stepDur, vel);
+        }
+      }
+
+      // 3. Soft Plucks / Harp wide counter-motion
+      if (stepInBar === 0 || stepInBar === 6 || stepInBar === 10 || stepInBar === 14) {
+        const pIdx = (stepInBar === 0) ? 1 : (stepInBar === 6 ? 3 : (stepInBar === 10 ? 2 : 4));
+        const pan = (stepInBar === 6 || stepInBar === 14) ? 0.55 : -0.52;
+        triggerPluck(audioCtx, graph.gPluck, t, chord.piano[pIdx], 0.56, pan);
+      }
+
+      // 4. Wide Warm Cello / Sky Strings Pad
+      if (stepInBar === 0) {
+        triggerWarmPad(audioCtx, graph.gPad, time, chord.pad, barDur * 1.06);
+        triggerSub(audioCtx, graph.gSub, time, chord.sub, barDur * 0.96);
+      }
+
+      // 5. Sky Chimes / Petal Sparkles (sparse, wide L/R)
+      if (!isIntro && (stepInBar === 4 || stepInBar === 12) && (barIndex % 2 === 1)) {
+        const chimeNote = chord.piano[stepInBar === 4 ? 4 : 3] + 12;
+        triggerChime(audioCtx, graph.gChime, t, chimeNote, 0.42, stepInBar === 4 ? -0.65 : 0.65);
+      }
+
+      // 6. Distant Koyal Birdsong (organic, occasional, never robotic!)
+      if (stepInBar === 8 && (barIndex % 4 === 1) && Math.random() < world.koyalChance) {
+        triggerKoyalBird(audioCtx, graph.gBird, time + 0.15, (Math.random() > 0.5 ? 0.62 : -0.62));
+      }
+
+      if (uiCallback && stepInBar === 0) {
+        setTimeout(() => uiCallback(barIndex, chord.name, world.name), Math.max(0, (time - audioCtx.currentTime) * 1000));
+      }
+    }
+
+    function applyWorldUI(key) {
+      const w = WORLDS[key];
+      document.getElementById("worldBadge").textContent = w.badge;
+      document.getElementById("worldSubtitle").textContent = w.subtitle;
+      document.getElementById("widthHint").textContent = w.widthLabel;
+      document.getElementById("chordInfo").innerHTML = `Harmony: <code>${w.chordText}</code>`;
+      document.getElementById("essenceInfo").innerHTML = `Brain Essence: <code>${w.essence}</code>`;
+      if (windFilter && ctx) windFilter.frequency.setTargetAtTime(w.windFreq, ctx.currentTime, 0.4);
+    }
+
+    function startPlayback() {
+      if (!ctx) {
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const g = buildAudioGraph(ctx);
+        busPiano=g.gPiano; busFlute=g.gFlute; busPluck=g.gPluck; busPad=g.gPad; busChime=g.gChime; busBird=g.gBird; busWind=g.gWind; busSub=g.gSub;
+        analyser = ctx.createAnalyser(); analyser.fftSize = 256; g.output.connect(analyser); analyser.connect(ctx.destination);
+      }
+      if (ctx.state === "suspended") ctx.resume();
+      const windObj = startWideWind(ctx, busWind, WORLDS[state.worldKey].windFreq, null);
+      windSource = windObj.src; windFilter = windObj.filter;
+      currentStep = 0; nextStepTime = ctx.currentTime + 0.08; state.isPlaying = true;
+      const lg = { gPiano: busPiano, gFlute: busFlute, gPluck: busPluck, gPad: busPad, gChime: busChime, gBird: busBird, gWind: busWind, gSub: busSub };
+
+      schedulerTimer = setInterval(() => {
+        const stepDur = (60 / WORLDS[state.worldKey].bpm) / 4;
+        while (nextStepTime < ctx.currentTime + 0.18) {
+          scheduleStep(ctx, lg, currentStep, nextStepTime, state.worldKey, (bar, chordName, worldName) => {
+            if (!state.isPlaying) return;
+            document.getElementById("statusPill").textContent = worldName;
+            document.getElementById("barCounter").textContent = `Bar ${String((bar%16)+1).padStart(2,"0")} · ${chordName}`;
+          });
+          nextStepTime += stepDur; currentStep++;
+        }
+      }, 35);
+
+      const btn = document.getElementById("playBtn"); btn.textContent = "■ Stop"; btn.classList.add("playing");
+    }
+
+    function stopPlayback() {
+      state.isPlaying = false; clearInterval(schedulerTimer);
+      if (windSource) { try { windSource.stop(); } catch (_) {} windSource = null; }
+      const btn = document.getElementById("playBtn"); btn.textContent = "▶ Play World"; btn.classList.remove("playing");
+      document.getElementById("statusPill").textContent = "Paused · Choose a Sunlit World";
+    }
+
+    async function exportWorldWav() {
+      const btn = document.getElementById("exportBtn"); btn.disabled = true; btn.textContent = "⏳ Rendering WAV...";
+      try {
+        const w = WORLDS[state.worldKey], sr = 44100, stepDur = (60 / w.bpm) / 4, totalSteps = 16 * 16, totalSec = totalSteps * stepDur + 4.5;
+        const offline = new OfflineAudioContext(2, Math.ceil(totalSec * sr), sr), graph = buildAudioGraph(offline);
+        graph.output.connect(offline.destination);
+        startWideWind(offline, graph.gWind, w.windFreq, totalSec - 0.5);
+        for (let s = 0; s < totalSteps; s++) scheduleStep(offline, graph, s, 0.1 + s * stepDur, state.worldKey, null);
+        const rendered = await offline.startRendering();
+        const url = URL.createObjectURL(audioBufferToWav(rendered));
+        const a = document.createElement("a"); a.href = url; a.download = `sunlit-world-${state.worldKey}-${w.bpm}bpm.wav`; a.click(); URL.revokeObjectURL(url);
+      } finally { btn.disabled = false; btn.textContent = "⬇ Export WAV"; }
+    }
+
+    function audioBufferToWav(buffer) {
+      const numCh = buffer.numberOfChannels, rate = buffer.sampleRate, len = buffer.length, dataSize = len*numCh*2, ab = new ArrayBuffer(44+dataSize), view = new DataView(ab);
+      const w = (off, str) => { for (let i=0;i<str.length;i++) view.setUint8(off+i, str.charCodeAt(i)); };
+      w(0,"RIFF"); view.setUint32(4,36+dataSize,true); w(8,"WAVE"); w(12,"fmt "); view.setUint32(16,16,true); view.setUint16(20,1,true);
+      view.setUint16(22,numCh,true); view.setUint32(24,rate,true); view.setUint32(28,rate*numCh*2,true); view.setUint16(32,numCh*2,true); view.setUint16(34,16,true); w(36,"data"); view.setUint32(40,dataSize,true);
+      const chs = Array.from({length:numCh}, (_,c)=>buffer.getChannelData(c)); let off = 44;
+      for (let i=0;i<len;i++) for (let c=0;c<numCh;c++) { const s = Math.max(-1,Math.min(1,chs[c][i])); view.setInt16(off, s<0?s*0x8000:s*0x7fff, true); off+=2; }
+      return new Blob([ab], { type: "audio/wav" });
+    }
+
+    // Horizon Wave Visualizer
+    const canvas = document.getElementById("viz"), c2d = canvas.getContext("2d");
+    function drawViz() {
+      requestAnimationFrame(drawViz);
+      const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth*dpr, h = canvas.clientHeight*dpr;
+      if (canvas.width!==w || canvas.height!==h) { canvas.width=w; canvas.height=h; }
+      c2d.clearRect(0,0,w,h);
+      const cols = WORLDS[state.worldKey].colors;
+      if (!analyser || !state.isPlaying) {
+        const t = performance.now()*0.001; c2d.beginPath();
+        for (let x=0;x<=w;x+=6) { const y = h*0.56+Math.sin(x*0.006+t)*7*dpr+Math.cos(x*0.003-t*0.5)*5*dpr; x===0?c2d.moveTo(x,y):c2d.lineTo(x,y); }
+        c2d.strokeStyle = cols[0]; c2d.lineWidth = 2*dpr; c2d.stroke(); return;
+      }
+      const data = new Uint8Array(analyser.frequencyBinCount); analyser.getByteFrequencyData(data);
+      const grad = c2d.createLinearGradient(0,h,w,0); grad.addColorStop(0,cols[0]); grad.addColorStop(0.5,cols[1]); grad.addColorStop(1,cols[2]);
+      const bc = 56, bw = w/bc;
+      for (let i=0;i<bc;i++) { const bh = Math.max(4*dpr, (data[i]/255)*h*0.78); c2d.fillStyle=grad; c2d.beginPath(); c2d.roundRect(i*bw+bw*0.22, h-bh, bw*0.56, bh, 4*dpr); c2d.fill(); }
+    }
+    drawViz();
+
+    document.getElementById("playBtn").addEventListener("click", () => state.isPlaying ? stopPlayback() : startPlayback());
+    document.getElementById("exportBtn").addEventListener("click", exportWorldWav);
+
+    document.querySelectorAll(".world-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        document.querySelectorAll(".world-card").forEach((c) => c.classList.remove("active"));
+        card.classList.add("active");
+        state.worldKey = card.dataset.world;
+        applyWorldUI(state.worldKey);
+      });
+    });
+
+    function bindSlider(id, key, scale, busGetter) {
+      const el = document.getElementById(id), valEl = document.getElementById("val-" + key);
+      el.addEventListener("input", () => {
+        const v = Number(el.value); valEl.textContent = v + "%";
+        state.gains[key] = v / 100;
+        const bus = busGetter();
+        if (bus && ctx) bus.gain.setTargetAtTime(state.gains[key] * scale, ctx.currentTime, 0.08);
+      });
+    }
+    bindSlider("sl-piano","piano",0.72,()=>busPiano);
+    bindSlider("sl-flute","flute",0.56,()=>busFlute);
+    bindSlider("sl-pluck","pluck",0.52,()=>busPluck);
+    bindSlider("sl-pad","pad",0.48,()=>busPad);
+    bindSlider("sl-chime","chime",0.44,()=>busChime);
+    bindSlider("sl-bird","bird",0.42,()=>busBird);
+    bindSlider("sl-wind","wind",0.18,()=>busWind);
+    bindSlider("sl-sub","sub",0.66,()=>busSub);
+
+    applyWorldUI("sky");
+  </script>
+</body>
+</html>

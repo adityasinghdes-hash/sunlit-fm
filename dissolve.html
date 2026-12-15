@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dissolve Engine (v4) — Psychoacoustic Sunlit Nature Studio</title>
+  <style>
+    :root {
+      --bg: #080f14;
+      --surface: rgba(14, 23, 30, 0.84);
+      --border: rgba(232, 245, 250, 0.14);
+      --text: #f3f9fc;
+      --muted: #98b2be;
+      --sky: #8ad8ff;
+      --gold: #f8d49a;
+      --leaf: #9be2b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(138, 216, 255, 0.18), transparent 48%),
+        radial-gradient(circle at 82% 20%, rgba(248, 212, 154, 0.15), transparent 45%),
+        radial-gradient(circle at 55% 88%, rgba(155, 226, 184, 0.14), transparent 50%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .studio {
+      width: 100%; max-width: 980px; background: var(--surface); backdrop-filter: blur(26px);
+      border: 1px solid var(--border); border-radius: 26px; padding: 26px 30px;
+      box-shadow: 0 34px 100px rgba(0, 0, 0, 0.62);
+    }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+    .title-group h1 { font-size: 1.52rem; font-weight: 650; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .badge {
+      font-size: 0.71rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+      color: #08151d; background: linear-gradient(135deg, var(--sky), var(--gold));
+      padding: 4px 11px; border-radius: 999px;
+    }
+    .subtitle { margin-top: 6px; color: var(--muted); font-size: 0.88rem; max-width: 630px; line-height: 1.45; }
+    .transport { display: flex; gap: 10px; align-items: center; }
+    button { font-family: inherit; cursor: pointer; border: none; transition: all 0.2s ease; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--sky), var(--leaf));
+      color: #07171f; font-weight: 700; font-size: 0.92rem; padding: 11px 22px; border-radius: 999px;
+      box-shadow: 0 6px 26px rgba(138, 216, 255, 0.30);
+    }
+    .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-primary.playing { background: linear-gradient(135deg, var(--gold), #e7b570); box-shadow: 0 6px 26px rgba(248, 212, 154, 0.32); }
+    .btn-secondary { background: rgba(255, 255, 255, 0.06); color: var(--text); border: 1px solid var(--border); font-weight: 500; font-size: 0.85rem; padding: 10px 16px; border-radius: 999px; }
+    .btn-secondary:hover { background: rgba(255, 255, 255, 0.12); }
+
+    /* Breathing Horizon Visualizer */
+    .viz-wrap { position: relative; height: 170px; border-radius: 20px; overflow: hidden; background: rgba(6, 12, 17, 0.78); border: 1px solid var(--border); margin-bottom: 18px; }
+    canvas { width: 100%; height: 100%; display: block; }
+    .viz-overlay {
+      position: absolute; inset: 12px 16px; display: flex; justify-content: space-between; align-items: flex-start;
+      pointer-events: none; font-size: 0.79rem; color: var(--muted);
+    }
+    .pill { background: rgba(9, 17, 23, 0.82); border: 1px solid var(--border); padding: 5px 12px; border-radius: 999px; color: var(--sky); font-weight: 550; }
+    .breath-cue {
+      position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+      font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase;
+      color: rgba(248, 212, 154, 0.86); pointer-events: none; font-weight: 500;
+    }
+
+    .section-label { font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 9px; display: flex; justify-content: space-between; align-items: center; }
+
+    .worlds-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 9px; margin-bottom: 18px; }
+    @media (max-width: 820px) { .worlds-grid { grid-template-columns: repeat(2, 1fr); } }
+    .world-card {
+      text-align: left; padding: 11px 12px; border-radius: 15px;
+      background: rgba(255, 255, 255, 0.035); border: 1px solid var(--border); color: var(--text);
+      display: flex; flex-direction: column; gap: 3px;
+    }
+    .world-card:hover { background: rgba(255, 255, 255, 0.08); }
+    .world-card.active {
+      background: rgba(138, 216, 255, 0.14); border-color: rgba(138, 216, 255, 0.62);
+      box-shadow: 0 0 0 1px rgba(138, 216, 255, 0.22) inset;
+    }
+    .world-name { font-weight: 650; font-size: 0.83rem; }
+    .world-meta { font-size: 0.70rem; color: var(--gold); }
+
+    /* Psychoacoustic Engine Panel */
+    .psycho-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 820px) { .psycho-grid { grid-template-columns: repeat(2, 1fr); } }
+    .control-card { background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border); border-radius: 14px; padding: 11px 13px; }
+    .control-card.special { background: rgba(138, 216, 255, 0.06); border-color: rgba(138, 216, 255, 0.24); }
+    .control-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; margin-bottom: 7px; }
+    .control-top span:last-child { color: var(--gold); font-variant-numeric: tabular-nums; font-size: 0.74rem; }
+    input[type="range"] { width: 100%; accent-color: var(--sky); cursor: pointer; }
+
+    .depth-bar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      padding-top: 12px; border-top: 1px solid var(--border); font-size: 0.78rem; color: var(--muted);
+    }
+    .depth-bar code { color: var(--leaf); background: rgba(155, 226, 184, 0.10); padding: 3px 8px; border-radius: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  </style>
+</head>
+<body>
+  <div class="studio">
+    <div class="header">
+      <div class="title-group">
+        <h1>Dissolve Engine <span class="badge">v4 · Psychoacoustic 3D · Headphones</span></h1>
+        <p class="subtitle">Timeless Eno asynchronous phrasing + 0.1 Hz vagus-nerve breathing swells + Near/Mid/Far 3D depth + Alpha-Theta binaural warmth.</p>
+      </div>
+      <div class="transport">
+        <button id="playBtn" class="btn-primary">▶ Enter Soundscape</button>
+      </div>
+    </div>
+
+    <div class="viz-wrap">
+      <canvas id="viz"></canvas>
+      <div class="viz-overlay">
+        <div id="statusPill" class="pill">Ready · Put on headphones & press Enter</div>
+        <div id="chordPill">Breath 01 · Fmaj7</div>
+      </div>
+      <div id="breathCue" class="breath-cue">BREATHE IN SLOWLY</div>
+    </div>
+
+    <div class="section-label">
+      <span>Choose Sunlit World (Transitions smoothly on next breath)</span>
+      <span id="worldKeyLabel">F Lydian · Weightless Sky</span>
+    </div>
+
+    <div class="worlds-grid">
+      <button class="world-card active" data-world="sky">
+        <span class="world-name">☁️ 01 · Blue Sky</span>
+        <span class="world-meta">F Lydian · Floating</span>
+      </button>
+      <button class="world-card" data-world="koyal">
+        <span class="world-name">🌿 02 · Koyal Garden</span>
+        <span class="world-meta">G Maj9 · Morning Bird</span>
+      </button>
+      <button class="world-card" data-world="mountains">
+        <span class="world-name">🏔️ 03 · Mountains</span>
+        <span class="world-meta">C Open 5ths · Vast Air</span>
+      </button>
+      <button class="world-card" data-world="flowers">
+        <span class="world-name">🌼 04 · Wildflowers</span>
+        <span class="world-meta">D Major · Sunlit Joy</span>
+      </button>
+      <button class="world-card" data-world="home">
+        <span class="world-name">☀️ 05 · Golden Home</span>
+        <span class="world-meta">E♭ Major · Open Arms</span>
+      </button>
+    </div>
+
+    <div class="section-label"><span>Psychoacoustic & 3D Depth Controls</span><span>Tip: Close your eyes for 45 seconds</span></div>
+    <div class="psycho-grid">
+      <div class="control-card special">
+        <div class="control-top"><span>🧠 Alpha–Theta Binaural</span><span id="val-binaural">55%</span></div>
+        <input id="sl-binaural" type="range" min="0" max="100" value="55" />
+      </div>
+      <div class="control-card special">
+        <div class="control-top"><span>〰️ Brainwave Target</span><span id="val-hz">6.5 Hz (Theta)</span></div>
+        <input id="sl-hz" type="range" min="45" max="100" value="65" />
+      </div>
+      <div class="control-card special">
+        <div class="control-top"><span>🫁 Breathing Cycle</span><span id="val-breath">10.0s</span></div>
+        <input id="sl-breath" type="range" min="80" max="130" value="100" />
+      </div>
+      <div class="control-card special">
+        <div class="control-top"><span>🌌 Horizon 3D Space</span><span id="val-space">82%</span></div>
+        <input id="sl-space" type="range" min="20" max="100" value="82" />
+      </div>
+
+      <div class="control-card">
+        <div class="control-top"><span>🎹 Near Felt Piano</span><span id="val-piano">85%</span></div>
+        <input id="sl-piano" type="range" min="0" max="100" value="85" />
+      </div>
+      <div class="control-card">
+        <div class="control-top"><span>🪈 Mid Doraemon Flute</span><span id="val-flute">82%</span></div>
+        <input id="sl-flute" type="range" min="0" max="100" value="82" />
+      </div>
+      <div class="control-card">
+        <div class="control-top"><span>🍃 Far Wind & Koyal</span><span id="val-nature">76%</span></div>
+        <input id="sl-nature" type="range" min="0" max="100" value="76" />
+      </div>
+      <div class="control-card">
+        <div class="control-top"><span>🎻 Cello & Warm Sub</span><span id="val-warmth">80%</span></div>
+        <input id="sl-warmth" type="range" min="0" max="100" value="80" />
+      </div>
+    </div>
+
+    <div class="depth-bar">
+      <div>3D Layers: <code>NEAR: Tactile Felt Piano</code> → <code>MID: Breathy Flute & Cello</code> → <code>FAR: 5.2s Sky Horizon + Wind + Koyal</code></div>
+      <div>Clockless Engine: <code>Asynchronous Prime-Cycle Phrasing</code></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    //  DISSOLVE ENGINE (v4) — Timeless Psychoacoustic 3D Audio Engine
+    // =========================================================================
+
+    const M = {
+      C1:24,D1:26,Eb1:27,E1:28,F1:29,Fs1:30,G1:31,Ab1:32,A1:33,Bb1:34,B1:35,
+      C2:36,D2:38,Eb2:39,E2:40,F2:41,Fs2:42,G2:43,Ab2:44,A2:45,Bb2:46,B2:47,
+      C3:48,Cs3:49,D3:50,Eb3:51,E3:52,F3:53,Fs3:54,G3:55,Ab3:56,A3:57,Bb3:58,B3:59,
+      C4:60,Cs4:61,D4:62,Eb4:63,E4:64,F4:65,Fs4:66,G4:67,Ab4:68,A4:69,Bb4:70,B4:71,
+      C5:72,Cs5:73,D5:74,Eb5:75,E5:76,F5:77,Fs5:78,G5:79,Ab5:80,A5:81,Bb5:82,B5:83,
+      C6:84,D6:86,Eb6:87,E6:88,F6:89,Fs6:90,G6:91,A6:93
+    };
+    const m2f = (m) => 440 * Math.pow(2, (m - 69) / 12);
+    const rand = (min, max) => min + Math.random() * (max - min);
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+    const WORLDS = {
+      sky: {
+        label: "F Lydian · Weightless Sky",
+        name: "01 · Blue Sky & White Clouds",
+        windFreq: 620, koyalChance: 0.20, binauralRoot: 174.61, // F3/2 warmth
+        colors: ["#8ad8ff", "#f8d49a", "#c8f0ff"],
+        chords: [
+          { name: "Fmaj7#11", sub: M.F1, piano: [M.F3, M.C4, M.E4, M.A4, M.B4], flute: [M.A5, M.G5, M.E5, M.B5, M.C5], pad: [M.F3, M.A3, M.C4, M.E4] },
+          { name: "G/F",      sub: M.F1, piano: [M.F3, M.B3, M.D4, M.G4, M.A4], flute: [M.B5, M.A5, M.G5, M.D5],       pad: [M.F3, M.B3, M.D4, M.G4] },
+          { name: "Em7",      sub: M.E1, piano: [M.E3, M.B3, M.D4, M.G4, M.B4], flute: [M.G5, M.E5, M.D5, M.B4],       pad: [M.E3, M.G3, M.B3, M.D4] },
+          { name: "Am9",      sub: M.A1, piano: [M.A2, M.E3, M.B3, M.C4, M.G4], flute: [M.E5, M.C5, M.B4, M.G5],       pad: [M.A2, M.E3, M.G3, M.B3] },
+          { name: "Dm9",      sub: M.D2, piano: [M.D3, M.A3, M.E4, M.F4, M.A4], flute: [M.F5, M.A5, M.G5, M.E5],       pad: [M.D3, M.F3, M.A3, M.E4] },
+          { name: "Bbmaj7",   sub: M.Bb1,piano: [M.Bb2,M.F3, M.A3, M.D4, M.F4], flute: [M.D5, M.F5, M.A5, M.G5],       pad: [M.Bb2,M.D3, M.F3, M.A3] }
+        ]
+      },
+      koyal: {
+        label: "G Major 9 · Morning Greenery & Koyal",
+        name: "02 · Koyal & Sunlit Greenery",
+        windFreq: 480, koyalChance: 0.78, binauralRoot: 146.83, // D3/2 warm resonant
+        colors: ["#9be2b8", "#f8d49a", "#8ad8ff"],
+        chords: [
+          { name: "Gmaj9",   sub: M.G1, piano: [M.G3, M.D4, M.Fs4,M.A4, M.B4], flute: [M.B5, M.A5, M.G5, M.D5, M.Fs5], pad: [M.G3, M.B3, M.D4, M.Fs4] },
+          { name: "D/F♯",    sub: M.Fs1,piano: [M.Fs3,M.D4, M.A4, M.E4, M.Fs4],flute: [M.Fs5,M.A5, M.G5, M.D5],        pad: [M.Fs3,M.A3, M.D4, M.E4] },
+          { name: "Em9",     sub: M.E1, piano: [M.E3, M.B3, M.Fs4,M.G4, M.D5], flute: [M.E5, M.G5, M.B5, M.A5],        pad: [M.E3, M.G3, M.B3, M.Fs4] },
+          { name: "Cmaj9",   sub: M.C2, piano: [M.C3, M.G3, M.B3, M.D4, M.E4], flute: [M.E5, M.G5, M.A5, M.B5],        pad: [M.C3, M.E3, M.G3, M.B3] },
+          { name: "Am9",     sub: M.A1, piano: [M.A2, M.E3, M.G3, M.B3, M.C4], flute: [M.E5, M.D5, M.C5, M.A4],        pad: [M.A2, M.C3, M.E3, M.B3] },
+          { name: "D13sus4", sub: M.D2, piano: [M.D3, M.G3, M.A3, M.C4, M.B4], flute: [M.A4, M.D5, M.G5, M.Fs5],       pad: [M.D3, M.G3, M.A3, M.E4] }
+        ]
+      },
+      mountains: {
+        label: "C Open 5ths · Vast Mountain Air",
+        name: "03 · Mountain Ridge & Cool Wind",
+        windFreq: 370, koyalChance: 0.30, binauralRoot: 130.81, // C3/2 deep vast
+        colors: ["#7fd0ee", "#9be2b8", "#dcebf8"],
+        chords: [
+          { name: "Cmaj9",    sub: M.C2, piano: [M.C3, M.G3, M.D4, M.E4, M.B4], flute: [M.G5, M.E5, M.D5, M.C5],       pad: [M.C3, M.G3, M.D4, M.E4] },
+          { name: "G/B",      sub: M.B1, piano: [M.B2, M.G3, M.D4, M.G4, M.A4], flute: [M.D5, M.G5, M.A5, M.E5],       pad: [M.B2, M.D3, M.G3, M.D4] },
+          { name: "Am11",     sub: M.A1, piano: [M.A2, M.E3, M.G3, M.C4, M.D4], flute: [M.A5, M.G5, M.E5, M.D5],       pad: [M.A2, M.E3, M.B3, M.C4] },
+          { name: "Fmaj7#11", sub: M.F1, piano: [M.F3, M.C4, M.E4, M.A4, M.B4], flute: [M.C5, M.E5, M.B5, M.A5],       pad: [M.F3, M.A3, M.C4, M.E4] },
+          { name: "Dm11",     sub: M.D2, piano: [M.D3, M.A3, M.C4, M.F4, M.G4], flute: [M.F5, M.E5, M.D5, M.C5],       pad: [M.D3, M.F3, M.A3, M.C4] },
+          { name: "G9sus4",   sub: M.G1, piano: [M.G2, M.D3, M.F3, M.A3, M.C4], flute: [M.G5, M.D5, M.C5, M.E5],       pad: [M.G2, M.C3, M.D3, M.A3] }
+        ]
+      },
+      flowers: {
+        label: "D Major · Sunlit Meadow & Gm6 Smile",
+        name: "04 · Wildflower Meadow",
+        windFreq: 560, koyalChance: 0.48, binauralRoot: 146.83,
+        colors: ["#f8d49a", "#f4aec4", "#9be2b8"],
+        chords: [
+          { name: "Dmaj9",  sub: M.D2, piano: [M.D3, M.A3, M.E4, M.Fs4,M.A4], flute: [M.Fs5,M.A5, M.E5, M.D5],        pad: [M.D3, M.A3, M.Cs4,M.Fs4] },
+          { name: "F♯m7",   sub: M.Fs1,piano: [M.Fs3,M.Cs4,M.E4, M.A4, M.Cs5],flute: [M.Cs5,M.E5, M.Fs5,M.A5],        pad: [M.Fs3,M.A3, M.Cs4,M.E4] },
+          { name: "Gmaj9",  sub: M.G1, piano: [M.G3, M.D4, M.Fs4,M.A4, M.B4], flute: [M.B4, M.D5, M.G5, M.Fs5],       pad: [M.G3, M.B3, M.D4, M.Fs4] },
+          { name: "Bm9",    sub: M.B1, piano: [M.B2, M.Fs3,M.Cs4,M.D4, M.A4], flute: [M.Fs5,M.A5, M.B5, M.E5],        pad: [M.B2, M.Fs3,M.A3, M.D4] },
+          { name: "Gm6 ✨", sub: M.G1, piano: [M.G3, M.D4, M.E4, M.Bb4,M.D5], flute: [M.Bb4,M.D5, M.E5, M.A4],        pad: [M.G3, M.Bb3,M.D4, M.E4] },
+          { name: "Dmaj9",  sub: M.D2, piano: [M.D3, M.A3, M.Cs4,M.E4, M.Fs4],flute: [M.Fs5,M.E5, M.D5, M.A4],        pad: [M.D3, M.A3, M.Cs4,M.Fs4] }
+        ]
+      },
+      home: {
+        label: "E♭ Major · Warm Sunset Home",
+        name: "05 · Golden Afternoon Home",
+        windFreq: 420, koyalChance: 0.22, binauralRoot: 155.56, // Eb3/2 velvet
+        colors: ["#f8c88a", "#eca2a8", "#b6e2cc"],
+        chords: [
+          { name: "Ebmaj9",  sub: M.Eb2,piano: [M.Eb3,M.Bb3,M.F4, M.G4, M.Bb4], flute: [M.G5, M.F5, M.Eb5,M.Bb4], pad: [M.Eb3,M.G3, M.Bb3,M.D4] },
+          { name: "Gm7",     sub: M.G1, piano: [M.G3, M.D4, M.F4, M.Bb4,M.D5],  flute: [M.D5, M.F5, M.Eb5,M.G5],  pad: [M.G3, M.Bb3,M.D4, M.F4] },
+          { name: "Abmaj9",  sub: M.Ab1,piano: [M.Ab2,M.Eb3,M.G3, M.Bb3,M.C4],  flute: [M.C5, M.Eb5,M.G5, M.F5],  pad: [M.Ab2,M.C3, M.Eb3,M.G3] },
+          { name: "Cm9",     sub: M.C2, piano: [M.C3, M.G3, M.D4, M.Eb4,M.Bb4], flute: [M.G5, M.Bb5,M.F5, M.Eb5], pad: [M.C3, M.Eb3,M.G3, M.D4] },
+          { name: "Abm6 ✨", sub: M.Ab1,piano: [M.Ab2,M.Eb3,M.F3, M.B3, M.Eb4], flute: [M.B4, M.Eb5,M.F5, M.G5],  pad: [M.Ab2,M.B2, M.Eb3,M.F3] },
+          { name: "Ebmaj9",  sub: M.Eb2,piano: [M.Eb3,M.Bb3,M.D4, M.F4, M.G4],  flute: [M.G5, M.F5, M.Eb5,M.D5],  pad: [M.Eb3,M.G3, M.Bb3,M.D4] }
+        ]
+      }
+    };
+
+    const state = {
+      isPlaying: false,
+      worldKey: "sky",
+      chordIndex: 0,
+      breathCount: 1,
+      breathSec: 10.0, // 0.10 Hz vagus-nerve sweet spot
+      binauralHz: 6.5, // Alpha-Theta border
+      gains: { binaural: 0.55, space: 0.82, piano: 0.85, flute: 0.82, nature: 0.76, warmth: 0.80 }
+    };
+
+    let ctx = null, analyser;
+    let busNear, busMid, busFar, busHorizonRev, busBinaural, busPiano, busFlute, busNature, busWarmth;
+    let binauralOscL, binauralOscR, windSource, windFilter, breathLfo, breathStartPerf = 0;
+    let timers = [];
+
+    function clearTimers() {
+      timers.forEach(t => clearTimeout(t));
+      timers = [];
+    }
+
+    function createHorizonIR(audioCtx, duration = 5.2, decay = 2.2) {
+      const rate = audioCtx.sampleRate, len = Math.floor(rate * duration), ir = audioCtx.createBuffer(2, len, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch); let lp = 0;
+        for (let i = 0; i < len; i++) {
+          lp = lp * 0.84 + (Math.random()*2-1) * 0.16;
+          // Smooth pre-delay fade-in over first 40ms for lush canyon/sky depth
+          const pre = i < rate * 0.04 ? i / (rate * 0.04) : 1;
+          d[i] = lp * pre * Math.pow(1 - i/len, decay) * 0.88;
+        }
+      }
+      return ir;
+    }
+
+    function initAudio() {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+
+      const master = ctx.createGain(); master.gain.value = 0.94;
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -14; comp.knee.value = 22; comp.ratio.value = 2.4; comp.attack.value = 0.02; comp.release.value = 0.28;
+
+      // 5.2-second Far Horizon Reverb
+      const horizonRev = ctx.createConvolver();
+      horizonRev.buffer = createHorizonIR(ctx, 5.2, 2.1);
+      busHorizonRev = ctx.createGain();
+      busHorizonRev.gain.value = state.gains.space * 0.62;
+      horizonRev.connect(busHorizonRev);
+      busHorizonRev.connect(master);
+
+      // 3D Depth Buses: NEAR (Intimate dry), MID (Warm sunlit room), FAR (Infinite horizon)
+      busNear = ctx.createGain(); busNear.gain.value = 1.0;
+      const nearToRev = ctx.createGain(); nearToRev.gain.value = 0.16;
+      busNear.connect(master); busNear.connect(nearToRev); nearToRev.connect(horizonRev);
+
+      busMid = ctx.createGain(); busMid.gain.value = 1.0;
+      const midToRev = ctx.createGain(); midToRev.gain.value = 0.48;
+      busMid.connect(master); busMid.connect(midToRev); midToRev.connect(horizonRev);
+
+      busFar = ctx.createGain(); busFar.gain.value = 0.22; // mostly wet = genuinely far away!
+      const farToRev = ctx.createGain(); farToRev.gain.value = 0.95;
+      busFar.connect(master); busFar.connect(farToRev); farToRev.connect(horizonRev);
+
+      // Instrument Gain Nodes routed to their 3D depth zones
+      busPiano = ctx.createGain(); busPiano.gain.value = state.gains.piano * 0.78;
+      const pianoLP = ctx.createBiquadFilter(); pianoLP.type = "lowpass"; pianoLP.frequency.value = 2200;
+      busPiano.connect(pianoLP); pianoLP.connect(busNear);
+
+      busFlute = ctx.createGain(); busFlute.gain.value = state.gains.flute * 0.56;
+      busFlute.connect(busMid);
+
+      busWarmth = ctx.createGain(); busWarmth.gain.value = state.gains.warmth * 0.65;
+      busWarmth.connect(busMid);
+
+      busNature = ctx.createGain(); busNature.gain.value = state.gains.nature * 0.58;
+      busNature.connect(busFar);
+
+      // Pure Stereo Alpha–Theta Binaural Engine (Channel-Merged strictly L & R)
+      busBinaural = ctx.createGain();
+      busBinaural.gain.value = state.gains.binaural * 0.085;
+      const merger = ctx.createChannelMerger(2);
+      const rootF = WORLDS[state.worldKey].binauralRoot;
+      binauralOscL = ctx.createOscillator(); binauralOscL.type = "sine"; binauralOscL.frequency.value = rootF;
+      binauralOscR = ctx.createOscillator(); binauralOscR.type = "sine"; binauralOscR.frequency.value = rootF + state.binauralHz;
+      binauralOscL.connect(merger, 0, 0);
+      binauralOscR.connect(merger, 0, 1);
+      merger.connect(busBinaural);
+      busBinaural.connect(master);
+      binauralOscL.start(); binauralOscR.start();
+
+      // Master Breathing Filter on Far Nature Wind
+      analyser = ctx.createAnalyser(); analyser.fftSize = 256;
+      master.connect(comp); comp.connect(analyser); analyser.connect(ctx.destination);
+    }
+
+    function startWideWind() {
+      const rate = ctx.sampleRate, len = rate * 16;
+      const buf = ctx.createBuffer(2, len, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = buf.getChannelData(ch); let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < len; i++) {
+          const w = Math.random()*2-1;
+          b0 = 0.997*b0 + w*0.029; b1 = 0.985*b1 + w*0.032; b2 = 0.950*b2 + w*0.048;
+          d[i] = (b0 + b1 + b2) * 0.34 * (0.62 + 0.38 * Math.sin((i/rate) * 0.25 + ch * 2.1));
+        }
+      }
+      windSource = ctx.createBufferSource(); windSource.buffer = buf; windSource.loop = true;
+      windFilter = ctx.createBiquadFilter(); windFilter.type = "bandpass";
+      windFilter.frequency.value = WORLDS[state.worldKey].windFreq; windFilter.Q.value = 0.50;
+
+      // Sync wind gentle breathing swell to 0.1 Hz!
+      const windBreathGain = ctx.createGain(); windBreathGain.gain.value = 0.24;
+      breathLfo = ctx.createOscillator(); breathLfo.type = "sine"; breathLfo.frequency.value = 1 / state.breathSec;
+      const lfoDepth = ctx.createGain(); lfoDepth.gain.value = 0.11;
+      breathLfo.connect(lfoDepth); lfoDepth.connect(windBreathGain.gain);
+      breathLfo.start();
+
+      windSource.connect(windFilter); windFilter.connect(windBreathGain); windBreathGain.connect(busNature);
+      windSource.start();
+    }
+
+    // NEAR VOICE: Tactile Felt Piano (includes realistic soft felt-hammer thump!)
+    function playTactileFeltPiano(midiNote, vel, durSec, panVal) {
+      const now = ctx.currentTime + 0.04;
+      const freq = m2f(midiNote);
+
+      // 1. Warm felt fundamental + soft harmonic
+      const o1 = ctx.createOscillator(); o1.type = "triangle"; o1.frequency.setValueAtTime(freq, now);
+      const o2 = ctx.createOscillator(); o2.type = "sine"; o2.frequency.setValueAtTime(freq * 2, now);
+      const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.18, now); g2.gain.exponentialRampToValueAtTime(0.01, now + durSec * 0.6);
+
+      // 2. Organic Felt Hammer Thud (35ms soft filtered noise burst = tactile physical realism!)
+      const thudLen = Math.floor(ctx.sampleRate * 0.035);
+      const thudBuf = ctx.createBuffer(1, thudLen, ctx.sampleRate);
+      const td = thudBuf.getChannelData(0);
+      for (let i = 0; i < thudLen; i++) td[i] = (Math.random()*2-1) * Math.sin((i/thudLen)*Math.PI) * 0.14;
+      const thudSrc = ctx.createBufferSource(); thudSrc.buffer = thudBuf;
+      const thudLP = ctx.createBiquadFilter(); thudLP.type = "lowpass"; thudLP.frequency.value = 260;
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(vel * 0.36, now + 0.026);
+      env.gain.exponentialRampToValueAtTime(vel * 0.14, now + 0.65);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + durSec);
+
+      const pan = ctx.createStereoPanner(); pan.pan.setValueAtTime(panVal, now);
+
+      o1.connect(env); o2.connect(g2); g2.connect(env);
+      thudSrc.connect(thudLP); thudLP.connect(pan);
+      env.connect(pan); pan.connect(busPiano);
+
+      o1.start(now); o2.start(now); thudSrc.start(now);
+      o1.stop(now + durSec + 0.1); o2.stop(now + durSec + 0.1);
+    }
+
+    // MID VOICE: Doraemon Breathy Wooden Flute (Legato Phrase)
+    function playFluteNote(midiNote, startOffset, durSec, vel, panVal) {
+      const t = ctx.currentTime + 0.05 + startOffset;
+      const freq = m2f(midiNote);
+
+      const osc = ctx.createOscillator(); osc.type = "sine";
+      osc.frequency.setValueAtTime(freq * 0.991, t);
+      osc.frequency.exponentialRampToValueAtTime(freq, t + 0.12);
+
+      const over = ctx.createOscillator(); over.type = "triangle"; over.frequency.setValueAtTime(freq * 2, t);
+      const og = ctx.createGain(); og.gain.setValueAtTime(0.065, t);
+
+      const vib = ctx.createOscillator(); vib.type = "sine"; vib.frequency.setValueAtTime(4.9, t);
+      const vd = ctx.createGain(); vd.gain.setValueAtTime(0.01, t); vd.gain.linearRampToValueAtTime(freq * 0.0068, t + Math.min(0.6, durSec * 0.5));
+      vib.connect(vd); vd.connect(osc.frequency);
+
+      // Soft airy breath chiff
+      const bLen = Math.floor(ctx.sampleRate * 0.16);
+      const bBuf = ctx.createBuffer(1, bLen, ctx.sampleRate);
+      const bd = bBuf.getChannelData(0);
+      for (let i = 0; i < bLen; i++) bd[i] = (Math.random()*2-1) * Math.sin((i/bLen)*Math.PI) * 0.15;
+      const bSrc = ctx.createBufferSource(); bSrc.buffer = bBuf;
+      const bBP = ctx.createBiquadFilter(); bBP.type = "bandpass"; bBP.frequency.value = freq * 1.4; bBP.Q.value = 3.2;
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.linearRampToValueAtTime(vel * 0.30, t + 0.22);
+      env.gain.setValueAtTime(vel * 0.26, t + Math.max(0.28, durSec - 0.35));
+      env.gain.exponentialRampToValueAtTime(0.0001, t + durSec + 0.35);
+
+      const pan = ctx.createStereoPanner(); pan.pan.setValueAtTime(panVal, t);
+      osc.connect(env); over.connect(og); og.connect(env); bSrc.connect(bBP); bBP.connect(env);
+      env.connect(pan); pan.connect(busFlute);
+
+      const stopAt = t + durSec + 0.4;
+      osc.start(t); over.start(t); vib.start(t); bSrc.start(t);
+      osc.stop(stopAt); over.stop(stopAt); vib.stop(stopAt);
+    }
+
+    // MID/FAR VOICE: Breathing Horizon Cello Pad + Deep Warm Sub (Synced to 1 full breath cycle!)
+    function playBreathChord(chord, durSec) {
+      const now = ctx.currentTime + 0.05;
+
+      // 1. Deep pillowy sub
+      const subF = m2f(chord.sub);
+      const subOsc = ctx.createOscillator(); subOsc.type = "sine"; subOsc.frequency.setValueAtTime(subF, now);
+      const subEnv = ctx.createGain();
+      subEnv.gain.setValueAtTime(0.0001, now);
+      subEnv.gain.linearRampToValueAtTime(0.42, now + durSec * 0.35);
+      subEnv.gain.setValueAtTime(0.38, now + durSec * 0.72);
+      subEnv.gain.exponentialRampToValueAtTime(0.0001, now + durSec + 0.8);
+      subOsc.connect(subEnv); subEnv.connect(busWarmth);
+      subOsc.start(now); subOsc.stop(now + durSec + 0.9);
+
+      // 2. Breathing warm cello/strings swell (opens on inhale, settles on exhale!)
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass";
+      lp.frequency.setValueAtTime(360, now);
+      lp.frequency.linearRampToValueAtTime(980, now + durSec * 0.45); // INHALE bloom
+      lp.frequency.linearRampToValueAtTime(420, now + durSec);        // EXHALE settle
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(0.115, now + durSec * 0.42);
+      env.gain.setValueAtTime(0.095, now + durSec * 0.70);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + durSec + 1.2);
+      lp.connect(env); env.connect(busWarmth);
+
+      chord.pad.forEach((m, idx) => {
+        const f = m2f(m);
+        [-4.5, 4.5].forEach((det) => {
+          const o = ctx.createOscillator(); o.type = idx === 0 ? "triangle" : "sawtooth";
+          o.frequency.setValueAtTime(f, now); o.detune.setValueAtTime(det, now);
+          o.connect(lp); o.start(now); o.stop(now + durSec + 1.3);
+        });
+      });
+    }
+
+    // FAR VOICE: Sky Chime Sparkle + Distant Koyal Birdsong
+    function playFarChime(midiNote, panVal) {
+      const now = ctx.currentTime + 0.05;
+      const osc = ctx.createOscillator(); osc.type = "sine"; osc.frequency.setValueAtTime(m2f(midiNote), now);
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, now); env.gain.linearRampToValueAtTime(0.28, now + 0.012);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + 2.8);
+      const pan = ctx.createStereoPanner(); pan.pan.setValueAtTime(panVal, now);
+      osc.connect(env); env.connect(pan); pan.connect(busNature);
+      osc.start(now); osc.stop(now + 2.9);
+    }
+
+    function playDistantKoyal() {
+      const now = ctx.currentTime + 0.08;
+      const panVal = Math.random() > 0.5 ? rand(0.45, 0.8) : rand(-0.8, -0.45);
+      const calls = [
+        { off: 0.00, f1: 870, f2: 1270, dur: 0.36, amp: 0.22 },
+        { off: 0.68, f1: 950, f2: 1400, dur: 0.40, amp: 0.26 }
+      ];
+      calls.forEach((c) => {
+        const t = now + c.off;
+        const osc = ctx.createOscillator(); osc.type = "sine";
+        osc.frequency.setValueAtTime(c.f1, t);
+        osc.frequency.exponentialRampToValueAtTime(c.f2, t + c.dur * 0.72);
+        osc.frequency.exponentialRampToValueAtTime(c.f2 * 0.96, t + c.dur);
+        const env = ctx.createGain();
+        env.gain.setValueAtTime(0.0001, t); env.gain.linearRampToValueAtTime(c.amp, t + 0.08);
+        env.gain.exponentialRampToValueAtTime(0.0001, t + c.dur);
+        const pan = ctx.createStereoPanner(); pan.pan.setValueAtTime(panVal, t);
+        osc.connect(env); env.connect(pan); pan.connect(busNature);
+        osc.start(t); osc.stop(t + c.dur + 0.08);
+      });
+    }
+
+    // =========================================================================
+    //  TIMELESS ASYNCHRONOUS SCHEDULERS (Zero Clock Fatigue!)
+    // =========================================================================
+    function getCurrentChord() {
+      const w = WORLDS[state.worldKey];
+      return w.chords[state.chordIndex % w.chords.length];
+    }
+
+    // Loop 1: Breath-Synced Harmony Tide (changes chord gently on every exhale)
+    function loopBreathHarmony() {
+      if (!state.isPlaying) return;
+      const w = WORLDS[state.worldKey];
+      const chord = getCurrentChord();
+      playBreathChord(chord, state.breathSec);
+
+      document.getElementById("statusPill").textContent = w.name;
+      document.getElementById("chordPill").textContent = `Breath ${String(state.breathCount).padStart(2, "0")} · ${chord.name}`;
+
+      // Gently land a soft bass piano anchor on the new breath
+      playTactileFeltPiano(chord.piano[0], 0.72, 4.2, -0.25);
+
+      state.chordIndex = (state.chordIndex + 1) % w.chords.length;
+      state.breathCount++;
+      timers.push(setTimeout(loopBreathHarmony, state.breathSec * 1000));
+    }
+
+    // Loop 2: Asynchronous Close Felt Piano (organic rubato broken chords every 2.8s - 4.9s)
+    function loopNearPiano() {
+      if (!state.isPlaying) return;
+      const chord = getCurrentChord();
+      // Play 2 to 3 gentle staggered notes like real human fingers unhurriedly touching felt keys
+      const count = Math.random() > 0.45 ? 3 : 2;
+      for (let i = 0; i < count; i++) {
+        const note = pick(chord.piano);
+        const delayMs = i * rand(360, 680);
+        timers.push(setTimeout(() => {
+          if (!state.isPlaying) return;
+          const pan = Math.max(-0.48, Math.min(0.48, (note - 64) * 0.026));
+          playTactileFeltPiano(note, rand(0.52, 0.76), rand(2.8, 4.4), pan);
+        }, delayMs));
+      }
+      timers.push(setTimeout(loopNearPiano, rand(2900, 5100)));
+    }
+
+    // Loop 3: Asynchronous Mid Doraemon Flute (2-4 lyrical notes, then 6-11s spacious silence!)
+    function loopMidFlute() {
+      if (!state.isPlaying) return;
+      const chord = getCurrentChord();
+      const phraseLen = Math.random() > 0.4 ? 3 : 2;
+      const pan = rand(-0.22, 0.32);
+      let cursor = 0;
+      for (let i = 0; i < phraseLen; i++) {
+        const note = pick(chord.flute);
+        const dur = rand(1.4, 2.6);
+        playFluteNote(note, cursor, dur, rand(0.62, 0.78), pan);
+        cursor += dur * 0.92;
+      }
+      timers.push(setTimeout(loopMidFlute, (cursor + rand(5.8, 10.5)) * 1000));
+    }
+
+    // Loop 4: Asynchronous Far Horizon Chimes & Distant Koyal Birdsong
+    function loopFarHorizon() {
+      if (!state.isPlaying) return;
+      const w = WORLDS[state.worldKey];
+      const chord = getCurrentChord();
+      if (Math.random() < w.koyalChance * 0.55) {
+        playDistantKoyal();
+      } else {
+        const note = pick(chord.piano) + 12;
+        playFarChime(note, Math.random() > 0.5 ? rand(0.45, 0.8) : rand(-0.8, -0.45));
+      }
+      timers.push(setTimeout(loopFarHorizon, rand(5200, 9600)));
+    }
+
+    function startSoundscape() {
+      if (!ctx) initAudio();
+      if (ctx.state === "suspended") ctx.resume();
+      state.isPlaying = true;
+      state.chordIndex = 0;
+      state.breathCount = 1;
+      breathStartPerf = performance.now();
+
+      startWideWind();
+      loopBreathHarmony();
+      timers.push(setTimeout(loopNearPiano, 1100));
+      timers.push(setTimeout(loopMidFlute, 3800));
+      timers.push(setTimeout(loopFarHorizon, 6200));
+
+      const btn = document.getElementById("playBtn");
+      btn.textContent = "■ Gently Pause";
+      btn.classList.add("playing");
+    }
+
+    function stopSoundscape() {
+      state.isPlaying = false;
+      clearTimers();
+      if (windSource) { try { windSource.stop(); } catch (_) {} windSource = null; }
+      if (breathLfo) { try { breathLfo.stop(); } catch (_) {} breathLfo = null; }
+      const btn = document.getElementById("playBtn");
+      btn.textContent = "▶ Enter Soundscape";
+      btn.classList.remove("playing");
+      document.getElementById("statusPill").textContent = "Paused · Press Enter to return";
+    }
+
+    // Hypnotic 0.1 Hz Breathing Aura Visualizer
+    const canvas = document.getElementById("viz"), c2d = canvas.getContext("2d");
+    const breathCueEl = document.getElementById("breathCue");
+
+    function drawBreathingAura() {
+      requestAnimationFrame(drawBreathingAura);
+      const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth*dpr, h = canvas.clientHeight*dpr;
+      if (canvas.width!==w || canvas.height!==h) { canvas.width=w; canvas.height=h; }
+      c2d.clearRect(0, 0, w, h);
+
+      const cols = WORLDS[state.worldKey].colors;
+      const elapsedSec = state.isPlaying ? (performance.now() - breathStartPerf) / 1000 : performance.now() / 1000;
+      const phase = (elapsedSec % state.breathSec) / state.breathSec; // 0..1
+      // Smooth sine breath: 0 -> 1 (inhale 0..0.45), 1 -> 0 (exhale 0.45..1.0)
+      const breathVal = 0.5 - 0.5 * Math.cos(phase * Math.PI * 2);
+
+      if (state.isPlaying) {
+        breathCueEl.textContent = phase < 0.46 ? "INHALE SLOWLY" : "EXHALE & DISSOLVE";
+        breathCueEl.style.opacity = (0.45 + 0.5 * breathVal).toFixed(2);
+      } else {
+        breathCueEl.textContent = "HEADPHONES RECOMMENDED · 0.1 HZ BREATHING SYNC";
+        breathCueEl.style.opacity = "0.65";
+      }
+
+      // Soft expanding breathing sun/horizon orb
+      const cx = w * 0.5, cy = h * 0.50;
+      const baseR = Math.min(w, h) * (0.20 + breathVal * 0.24);
+      const orb = c2d.createRadialGradient(cx, cy, baseR * 0.1, cx, cy, baseR * 1.9);
+      orb.addColorStop(0, cols[1] + "55");
+      orb.addColorStop(0.55, cols[0] + "28");
+      orb.addColorStop(1, "transparent");
+      c2d.fillStyle = orb;
+      c2d.beginPath(); c2d.arc(cx, cy, baseR * 1.9, 0, Math.PI * 2); c2d.fill();
+
+      // Three drifting silk horizon waves
+      for (let layer = 0; layer < 3; layer++) {
+        c2d.beginPath();
+        const amp = (10 + breathVal * 18 + layer * 4) * dpr;
+        const speed = 0.45 + layer * 0.22;
+        for (let x = 0; x <= w; x += 6) {
+          const y = cy + Math.sin(x * (0.004 + layer * 0.0015) + elapsedSec * speed) * amp * Math.sin((x / w) * Math.PI);
+          x === 0 ? c2d.moveTo(x, y) : c2d.lineTo(x, y);
+        }
+        c2d.strokeStyle = cols[layer] + (layer === 0 ? "bb" : "66");
+        c2d.lineWidth = (2.2 - layer * 0.4) * dpr;
+        c2d.stroke();
+      }
+    }
+    drawBreathingAura();
+
+    // UI Bindings
+    document.getElementById("playBtn").addEventListener("click", () => state.isPlaying ? stopSoundscape() : startSoundscape());
+
+    document.querySelectorAll(".world-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        document.querySelectorAll(".world-card").forEach((c) => c.classList.remove("active"));
+        card.classList.add("active");
+        state.worldKey = card.dataset.world;
+        const w = WORLDS[state.worldKey];
+        document.getElementById("worldKeyLabel").textContent = w.label;
+        if (windFilter && ctx) windFilter.frequency.setTargetAtTime(w.windFreq, ctx.currentTime, 0.8);
+        if (binauralOscL && binauralOscR && ctx) {
+          binauralOscL.frequency.setTargetAtTime(w.binauralRoot, ctx.currentTime, 1.2);
+          binauralOscR.frequency.setTargetAtTime(w.binauralRoot + state.binauralHz, ctx.currentTime, 1.2);
+        }
+      });
+    });
+
+    function bindGain(id, key, scale, getter) {
+      const el = document.getElementById(id), valEl = document.getElementById("val-" + key);
+      el.addEventListener("input", () => {
+        const v = Number(el.value); valEl.textContent = v + "%";
+        state.gains[key] = v / 100;
+        const g = getter(); if (g && ctx) g.gain.setTargetAtTime(state.gains[key] * scale, ctx.currentTime, 0.15);
+      });
+    }
+    bindGain("sl-binaural","binaural",0.085,()=>busBinaural);
+    bindGain("sl-space",   "space",   0.62, ()=>busHorizonRev);
+    bindGain("sl-piano",   "piano",   0.78, ()=>busPiano);
+    bindGain("sl-flute",   "flute",   0.56, ()=>busFlute);
+    bindGain("sl-nature",  "nature",  0.58, ()=>busNature);
+    bindGain("sl-warmth",  "warmth",  0.65, ()=>busWarmth);
+
+    document.getElementById("sl-hz").addEventListener("input", (e) => {
+      state.binauralHz = Number(e.target.value) / 10;
+      const band = state.binauralHz < 7.5 ? "Theta" : "Alpha";
+      document.getElementById("val-hz").textContent = `${state.binauralHz.toFixed(1)} Hz (${band})`;
+      if (binauralOscR && ctx) {
+        binauralOscR.frequency.setTargetAtTime(WORLDS[state.worldKey].binauralRoot + state.binauralHz, ctx.currentTime, 0.3);
+      }
+    });
+
+    document.getElementById("sl-breath").addEventListener("input", (e) => {
+      state.breathSec = Number(e.target.value) / 10;
+      document.getElementById("val-breath").textContent = `${state.breathSec.toFixed(1)}s`;
+      if (breathLfo && ctx) breathLfo.frequency.setTargetAtTime(1 / state.breathSec, ctx.currentTime, 0.5);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sunlit Drift (v1) — Portfolio Music Studio</title>
+  <style>
+    :root {
+      --bg: #0c1012;
+      --surface: rgba(20, 27, 30, 0.78);
+      --border: rgba(215, 232, 224, 0.12);
+      --text: #eef3f0;
+      --muted: #93a6a0;
+      --accent: #a7e0c3;
+      --accent-warm: #f2c894;
+      --accent-glow: rgba(167, 224, 195, 0.25);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 18% 20%, rgba(167, 224, 195, 0.12), transparent 45%),
+        radial-gradient(circle at 82% 78%, rgba(242, 200, 148, 0.10), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+    }
+    .studio {
+      width: 100%; max-width: 920px; background: var(--surface); backdrop-filter: blur(20px);
+      border: 1px solid var(--border); border-radius: 24px; padding: 28px 32px;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55);
+    }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+    .title-group h1 { font-size: 1.55rem; font-weight: 600; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; }
+    .badge { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); background: rgba(167, 224, 195, 0.12); border: 1px solid rgba(167, 224, 195, 0.28); padding: 4px 10px; border-radius: 999px; }
+    .subtitle { margin-top: 6px; color: var(--muted); font-size: 0.9rem; }
+    .transport { display: flex; gap: 10px; align-items: center; }
+    button { font-family: inherit; cursor: pointer; border: none; transition: all 0.2s ease; }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), #7dc9a6); color: #09130f; font-weight: 650; font-size: 0.92rem; padding: 11px 22px; border-radius: 999px; box-shadow: 0 6px 24px var(--accent-glow); }
+    .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.05); }
+    .btn-primary.playing { background: linear-gradient(135deg, var(--accent-warm), #e5ae70); box-shadow: 0 6px 24px rgba(242, 200, 148, 0.28); }
+    .btn-secondary { background: rgba(255, 255, 255, 0.06); color: var(--text); border: 1px solid var(--border); font-weight: 500; font-size: 0.86rem; padding: 10px 16px; border-radius: 999px; }
+    .btn-secondary:hover { background: rgba(255, 255, 255, 0.12); }
+    .btn-secondary:disabled { opacity: 0.5; cursor: wait; }
+    .viz-wrap { position: relative; height: 150px; border-radius: 16px; overflow: hidden; background: rgba(8, 12, 14, 0.72); border: 1px solid var(--border); margin-bottom: 20px; }
+    canvas { width: 100%; height: 100%; display: block; }
+    .viz-overlay { position: absolute; inset: 12px 16px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; font-size: 0.8rem; color: var(--muted); }
+    .now-playing-pill { background: rgba(12, 16, 18, 0.72); border: 1px solid var(--border); padding: 5px 12px; border-radius: 999px; color: var(--accent); font-weight: 500; }
+    .section-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .sections-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 24px; }
+    @media (max-width: 720px) { .sections-grid { grid-template-columns: repeat(2, 1fr); } }
+    .sec-btn { text-align: left; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.035); border: 1px solid var(--border); color: var(--text); }
+    .sec-btn:hover { background: rgba(255, 255, 255, 0.075); }
+    .sec-btn.active { background: rgba(167, 224, 195, 0.13); border-color: rgba(167, 224, 195, 0.55); box-shadow: 0 0 0 1px rgba(167, 224, 195, 0.2) inset; }
+    .sec-btn .sec-name { display: block; font-weight: 600; font-size: 0.86rem; margin-bottom: 3px; }
+    .sec-btn .sec-desc { display: block; font-size: 0.73rem; color: var(--muted); line-height: 1.3; }
+    .mixer-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+    @media (max-width: 720px) { .mixer-grid { grid-template-columns: 1fr; } }
+    .control-card { background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border); border-radius: 14px; padding: 13px 15px; }
+    .control-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; margin-bottom: 9px; }
+    .control-top span:last-child { color: var(--accent-warm); font-variant-numeric: tabular-nums; font-size: 0.78rem; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .motif-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 0.8rem; color: var(--muted); }
+    .motif-bar code { color: var(--accent-warm); background: rgba(242, 200, 148, 0.1); padding: 3px 8px; border-radius: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  </style>
+</head>
+<body>
+  <div class="studio">
+    <div class="header">
+      <div class="title-group">
+        <h1>Sunlit Drift <span class="badge">v1 · Bôa Duvet Indie · 88 BPM</span></h1>
+        <p class="subtitle">Original warm indie acoustic motif (5-0-7 · 10-0-12 · 4-5-4-5) + deep sub + kalimba sunlight-on-water twist</p>
+      </div>
+      <div class="transport">
+        <button id="playBtn" class="btn-primary">▶ Play Track</button>
+        <button id="exportBtn" class="btn-secondary">⬇ Export Full WAV</button>
+      </div>
+    </div>
+    <div class="viz-wrap">
+      <canvas id="viz"></canvas>
+      <div class="viz-overlay">
+        <div id="statusPill" class="now-playing-pill">Ready · Press Play</div>
+        <div id="barCounter">Bar 01 · Dmaj9</div>
+      </div>
+    </div>
+    <div class="section-label"><span>Portfolio Section Mode</span><span id="modeHint">Mode: ✨ Auto Journey</span></div>
+    <div class="sections-grid">
+      <button class="sec-btn active" data-section="auto"><span class="sec-name">✨ Auto Journey</span><span class="sec-desc">Full evolving arc from intro to outro</span></button>
+      <button class="sec-btn" data-section="hero"><span class="sec-name">01 · Hero</span><span class="sec-desc">Minimal open guitar + warm breeze</span></button>
+      <button class="sec-btn" data-section="about"><span class="sec-name">02 · About</span><span class="sec-desc">Full 5-0-7 riff + deep warm sub</span></button>
+      <button class="sec-btn" data-section="projects"><span class="sec-name">03 · Projects</span><span class="sec-desc">Duvet pad lift + kalimba water twist</span></button>
+      <button class="sec-btn" data-section="contact"><span class="sec-name">04 · Contact</span><span class="sec-desc">Weightless harmonics & calm resolve</span></button>
+    </div>
+    <div class="section-label"><span>Live Producer Mix</span></div>
+    <div class="mixer-grid">
+      <div class="control-card"><div class="control-top"><span>🎸 Acoustic Guitar Hook</span><span id="val-guitar">85%</span></div><input id="sl-guitar" type="range" min="0" max="100" value="85" /></div>
+      <div class="control-card"><div class="control-top"><span>🌊 Deep Warm Sub-Bass</span><span id="val-sub">80%</span></div><input id="sl-sub" type="range" min="0" max="100" value="80" /></div>
+      <div class="control-card"><div class="control-top"><span>☁️ "Duvet" Warm Pad Swell</span><span id="val-pad">75%</span></div><input id="sl-pad" type="range" min="0" max="100" value="75" /></div>
+      <div class="control-card"><div class="control-top"><span>✨ Kalimba Water Twist</span><span id="val-kalimba">70%</span></div><input id="sl-kalimba" type="range" min="0" max="100" value="70" /></div>
+      <div class="control-card"><div class="control-top"><span>🍃 Nature Breeze Air</span><span id="val-nature">55%</span></div><input id="sl-nature" type="range" min="0" max="100" value="55" /></div>
+      <div class="control-card"><div class="control-top"><span>⏱ Tempo (BPM)</span><span id="val-bpm">88 BPM</span></div><input id="sl-bpm" type="range" min="72" max="108" value="88" /></div>
+    </div>
+    <div class="motif-bar">
+      <div>Guitar Motif (A-string open pedal): <code>5-0-7 · 5-0-7 · 10-0-12 → 4-5-4-5</code></div>
+      <div>Progression: <code>Dmaj9 → Bm9 → Gmaj9 → A6add9</code></div>
+    </div>
+  </div>
+  <script>
+    const MIDI = { D1:26,E1:28,Fs1:30,G1:31,A1:33,B1:35, D2:38,E2:40,Fs2:42,G2:43,A2:45,B2:47, Cs3:49,D3:50,E3:52,Fs3:54,G3:55,A3:57,B3:59, Cs4:61,D4:62,E4:64,Fs4:66,G4:67,A4:69,B4:71, Cs5:73,D5:74,E5:76,Fs5:78,G5:79,A5:81,B5:83 };
+    const midiToFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
+    const CHORDS = [
+      { name: "Dmaj9",  sub: MIDI.D2, pad: [MIDI.D3, MIDI.A3, MIDI.Cs4, MIDI.E4, MIDI.Fs4] },
+      { name: "Bm9",    sub: MIDI.B1, pad: [MIDI.B2, MIDI.Fs3, MIDI.A3, MIDI.Cs4, MIDI.D4] },
+      { name: "Gmaj9",  sub: MIDI.G1, pad: [MIDI.G2, MIDI.D3, MIDI.Fs3, MIDI.A3, MIDI.B3] },
+      { name: "A6add9", sub: MIDI.A1, pad: [MIDI.A2, MIDI.E3, MIDI.Fs3, MIDI.B3, MIDI.Cs4] }
+    ];
+    const GUITAR_RIFF = [
+      [[0,MIDI.D4,0.85,-0.18],[2,MIDI.A3,0.58,-0.05],[4,MIDI.E4,0.78,0.12],[7,MIDI.D4,0.76,-0.15],[9,MIDI.A3,0.55,-0.05],[11,MIDI.E4,0.74,0.14],[14,MIDI.Fs4,0.62,0.22]],
+      [[0,MIDI.D4,0.82,-0.18],[2,MIDI.A3,0.54,-0.05],[4,MIDI.E4,0.74,0.10],[6,MIDI.Fs4,0.68,0.18],[8,MIDI.D4,0.70,-0.12],[10,MIDI.A3,0.52,-0.04],[12,MIDI.E4,0.72,0.12],[14,MIDI.D4,0.60,-0.10]],
+      [[0,MIDI.G4,0.88,-0.12],[2,MIDI.A3,0.56,-0.04],[4,MIDI.A4,0.84,0.22],[7,MIDI.G4,0.76,-0.10],[9,MIDI.A3,0.54,-0.04],[11,MIDI.A4,0.80,0.24],[14,MIDI.Fs4,0.66,0.16]],
+      [[0,MIDI.Cs4,0.78,-0.16],[2,MIDI.D4,0.82,-0.08],[4,MIDI.Cs4,0.76,-0.14],[6,MIDI.D4,0.84,-0.04],[8,MIDI.Cs4,0.72,-0.12],[10,MIDI.D4,0.80,0.04],[12,MIDI.E4,0.75,0.16],[14,MIDI.A3,0.52,0.00]]
+    ];
+    const KALIMBA_HOOK = [
+      [[6,MIDI.A5,0.42,0.45],[12,MIDI.Fs5,0.36,-0.40]],
+      [[3,MIDI.E5,0.38,-0.35],[10,MIDI.D5,0.44,0.42],[14,MIDI.Fs5,0.35,0.30]],
+      [[6,MIDI.B5,0.46,0.50],[10,MIDI.A5,0.40,-0.45],[14,MIDI.D5,0.34,0.25]],
+      [[3,MIDI.E5,0.40,-0.38],[7,MIDI.Fs5,0.46,0.42],[11,MIDI.A5,0.48,-0.32],[15,MIDI.E5,0.30,0.20]]
+    ];
+    const state = { isPlaying: false, sectionMode: "auto", bpm: 88, gains: { guitar: 0.85, sub: 0.80, pad: 0.75, kalimba: 0.70, nature: 0.55 } };
+    let ctx = null, analyser, busGuitar, busSub, busPad, busKalimba, busNature, natureSource = null, schedulerTimer = null, nextStepTime = 0, currentStep = 0, karplusCache = new Map();
+
+    function createWarmReverbIR(audioCtx, duration = 3.4, decay = 2.6) {
+      const rate = audioCtx.sampleRate, length = Math.floor(rate * duration), ir = audioCtx.createBuffer(2, length, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = ir.getChannelData(ch); let lp = 0;
+        for (let i = 0; i < length; i++) { const t = i / length; lp = lp * 0.78 + (Math.random() * 2 - 1) * 0.22; data[i] = lp * Math.pow(1 - t, decay) * 0.85; }
+      }
+      return ir;
+    }
+    function createGuitarBuffer(audioCtx, freq, duration = 2.6) {
+      const rate = audioCtx.sampleRate, length = Math.floor(rate * duration), buffer = audioCtx.createBuffer(1, length, rate), out = buffer.getChannelData(0);
+      const period = Math.max(2, Math.round(rate / freq)), ring = new Float32Array(period);
+      let prev = 0; for (let i = 0; i < period; i++) { prev = prev * 0.55 + (Math.random() * 2 - 1) * 0.45; ring[i] = prev; }
+      let mean = 0; for (let i = 0; i < period; i++) mean += ring[i]; mean /= period; for (let i = 0; i < period; i++) ring[i] -= mean;
+      let idx = 0;
+      for (let i = 0; i < length; i++) {
+        const nextIdx = (idx + 1) % period, val = ring[idx];
+        out[i] = val * (i < 110 ? i / 110 : 1) * (i > length - 4000 ? (length - i) / 4000 : 1);
+        ring[idx] = 0.5 * (val + ring[nextIdx]) * 0.9962; idx = nextIdx;
+      }
+      return buffer;
+    }
+    function getCachedGuitarBuffer(audioCtx, midiNote, cache) {
+      const key = `${audioCtx.sampleRate}_${midiNote}`;
+      if (!cache.has(key)) cache.set(key, createGuitarBuffer(audioCtx, midiToFreq(midiNote), 2.7));
+      return cache.get(key);
+    }
+    function buildAudioGraph(audioCtx) {
+      const master = audioCtx.createGain(); master.gain.value = 0.92;
+      const comp = audioCtx.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 3.2; comp.attack.value = 0.015; comp.release.value = 0.22;
+      const warmEQ = audioCtx.createBiquadFilter(); warmEQ.type = "highshelf"; warmEQ.frequency.value = 6500; warmEQ.gain.value = -2.5;
+      const reverb = audioCtx.createConvolver(); reverb.buffer = createWarmReverbIR(audioCtx, 3.4, 2.5);
+      const reverbReturn = audioCtx.createGain(); reverbReturn.gain.value = 0.42;
+      const delayL = audioCtx.createDelay(1.5), delayR = audioCtx.createDelay(1.5), beatSec = 60 / state.bpm;
+      delayL.delayTime.value = beatSec * 0.75; delayR.delayTime.value = beatSec * 1.125;
+      const delayLP = audioCtx.createBiquadFilter(); delayLP.type = "lowpass"; delayLP.frequency.value = 2200;
+      const delayFb = audioCtx.createGain(); delayFb.gain.value = 0.34;
+      const delayReturn = audioCtx.createGain(); delayReturn.gain.value = 0.28;
+      delayL.connect(delayLP); delayLP.connect(delayR); delayR.connect(delayFb); delayFb.connect(delayL); delayL.connect(delayReturn); delayR.connect(delayReturn);
+      const gGuitar = audioCtx.createGain(); gGuitar.gain.value = state.gains.guitar * 0.75;
+      const gSub = audioCtx.createGain(); gSub.gain.value = state.gains.sub * 0.72;
+      const gPad = audioCtx.createGain(); gPad.gain.value = state.gains.pad * 0.50;
+      const gKalimba = audioCtx.createGain(); gKalimba.gain.value = state.gains.kalimba * 0.55;
+      const gNature = audioCtx.createGain(); gNature.gain.value = state.gains.nature * 0.16;
+      const guitarBody = audioCtx.createBiquadFilter(); guitarBody.type = "peaking"; guitarBody.frequency.value = 210; guitarBody.Q.value = 1.2; guitarBody.gain.value = 3.5;
+      const guitarAir = audioCtx.createBiquadFilter(); guitarAir.type = "lowpass"; guitarAir.frequency.value = 4200;
+      gGuitar.connect(guitarBody); guitarBody.connect(guitarAir); guitarAir.connect(master); guitarAir.connect(reverb); guitarAir.connect(delayL);
+      gSub.connect(master); gPad.connect(master); gPad.connect(reverb); gKalimba.connect(master); gKalimba.connect(reverb); gKalimba.connect(delayL);
+      gNature.connect(master); gNature.connect(reverb); reverb.connect(reverbReturn); reverbReturn.connect(master); delayReturn.connect(master);
+      master.connect(warmEQ); warmEQ.connect(comp);
+      return { output: comp, master, gGuitar, gSub, gPad, gKalimba, gNature };
+    }
+    function startNatureBed(audioCtx, destNode, durationSec = null) {
+      const rate = audioCtx.sampleRate, len = durationSec ? Math.floor(rate * durationSec) : rate * 10, buf = audioCtx.createBuffer(2, len, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = buf.getChannelData(ch); let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; b0 = 0.997*b0+w*0.029; b1 = 0.985*b1+w*0.032; b2 = 0.950*b2+w*0.048; d[i] = (b0+b1+b2)*0.35*(0.65+0.35*Math.sin((i/rate)*0.35+ch*1.7)); }
+      }
+      const src = audioCtx.createBufferSource(); src.buffer = buf; src.loop = !durationSec;
+      const filter = audioCtx.createBiquadFilter(); filter.type = "bandpass"; filter.frequency.value = 520; filter.Q.value = 0.55;
+      src.connect(filter); filter.connect(destNode); src.start(0); return src;
+    }
+    function triggerGuitar(audioCtx, dest, time, midiNote, velocity, panVal, cache) {
+      const src = audioCtx.createBufferSource(); src.buffer = getCachedGuitarBuffer(audioCtx, midiNote, cache); src.detune.value = (Math.random() - 0.5) * 6;
+      const gain = audioCtx.createGain(); gain.gain.setValueAtTime(velocity * 0.52, time);
+      const panner = audioCtx.createStereoPanner(); panner.pan.setValueAtTime(panVal, time);
+      src.connect(gain); gain.connect(panner); panner.connect(dest); src.start(time);
+    }
+    function triggerSub(audioCtx, dest, time, midiNote, durSec, intensity = 1) {
+      const freq = midiToFreq(midiNote);
+      const osc1 = audioCtx.createOscillator(); osc1.type = "sine"; osc1.frequency.setValueAtTime(freq, time);
+      const osc2 = audioCtx.createOscillator(); osc2.type = "triangle"; osc2.frequency.setValueAtTime(freq * 2, time);
+      const osc2Gain = audioCtx.createGain(); osc2Gain.gain.setValueAtTime(0.14, time);
+      const lp = audioCtx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.setValueAtTime(145, time);
+      const env = audioCtx.createGain(); env.gain.setValueAtTime(0.0001, time); env.gain.linearRampToValueAtTime(0.58*intensity, time+0.14); env.gain.setValueAtTime(0.52*intensity, time+Math.max(0.2, durSec-0.35)); env.gain.exponentialRampToValueAtTime(0.0001, time+durSec);
+      osc1.connect(lp); osc2.connect(osc2Gain); osc2Gain.connect(lp); lp.connect(env); env.connect(dest);
+      osc1.start(time); osc2.start(time); osc1.stop(time+durSec+0.05); osc2.stop(time+durSec+0.05);
+    }
+    function triggerDuvetPad(audioCtx, dest, time, notes, durSec, brightness = 900, level = 1) {
+      const lp = audioCtx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.setValueAtTime(brightness*0.55, time); lp.frequency.linearRampToValueAtTime(brightness, time+durSec*0.48); lp.frequency.linearRampToValueAtTime(brightness*0.65, time+durSec);
+      const env = audioCtx.createGain(); env.gain.setValueAtTime(0.0001, time); env.gain.linearRampToValueAtTime(0.11*level, time+durSec*0.38); env.gain.setValueAtTime(0.095*level, time+durSec*0.72); env.gain.exponentialRampToValueAtTime(0.0001, time+durSec+0.6);
+      lp.connect(env); env.connect(dest);
+      notes.forEach((m, idx) => { const f = midiToFreq(m); [-5,5].forEach((det) => { const osc = audioCtx.createOscillator(); osc.type = idx===0?"triangle":"sawtooth"; osc.frequency.setValueAtTime(f, time); osc.detune.setValueAtTime(det+(Math.random()-0.5)*3, time); osc.connect(lp); osc.start(time); osc.stop(time+durSec+0.65); }); });
+    }
+    function triggerKalimba(audioCtx, dest, time, midiNote, vel, panVal) {
+      const freq = midiToFreq(midiNote);
+      const carrier = audioCtx.createOscillator(); carrier.type = "sine"; carrier.frequency.setValueAtTime(freq, time);
+      const mod = audioCtx.createOscillator(); mod.type = "sine"; mod.frequency.setValueAtTime(freq * 2.99, time);
+      const modGain = audioCtx.createGain(); modGain.gain.setValueAtTime(freq * 0.45, time); modGain.gain.exponentialRampToValueAtTime(0.01, time + 0.12);
+      const env = audioCtx.createGain(); env.gain.setValueAtTime(0.0001, time); env.gain.linearRampToValueAtTime(vel*0.42, time+0.008); env.gain.exponentialRampToValueAtTime(0.0001, time+1.45);
+      const pan = audioCtx.createStereoPanner(); pan.pan.setValueAtTime(panVal, time);
+      mod.connect(modGain); modGain.connect(carrier.frequency); carrier.connect(env); env.connect(pan); pan.connect(dest);
+      carrier.start(time); mod.start(time); carrier.stop(time+1.5); mod.stop(time+0.2);
+    }
+    function triggerSoftPulse(audioCtx, dest, time, isAccent) {
+      const osc = audioCtx.createOscillator(); osc.type = "sine"; osc.frequency.setValueAtTime(isAccent?76:62, time); osc.frequency.exponentialRampToValueAtTime(38, time+0.14);
+      const env = audioCtx.createGain(); env.gain.setValueAtTime(0.0001, time); env.gain.linearRampToValueAtTime(isAccent?0.18:0.09, time+0.012); env.gain.exponentialRampToValueAtTime(0.0001, time+0.18);
+      osc.connect(env); env.connect(dest); osc.start(time); osc.stop(time+0.2);
+    }
+    function getSectionProfile(barIndex, mode) {
+      if (mode !== "auto") {
+        return {
+          hero:     { label: "01 · Hero (Minimal Intro)",       guitar: true, sub: 0.45, pad: 0.25, padBright: 650,  kalimba: false, pulse: false, sparse: true  },
+          about:    { label: "02 · About (Warm Bloom)",         guitar: true, sub: 0.90, pad: 0.55, padBright: 850,  kalimba: false, pulse: true,  sparse: false },
+          projects: { label: "03 · Projects (Duvet Lift)",      guitar: true, sub: 1.00, pad: 1.00, padBright: 1250, kalimba: true,  pulse: true,  sparse: false },
+          contact:  { label: "04 · Contact (Weightless Outro)", guitar: true, sub: 0.55, pad: 0.65, padBright: 750,  kalimba: true,  pulse: false, sparse: true  }
+        }[mode];
+      }
+      const c = barIndex % 32;
+      if (c < 4)  return { label: "Auto · Hero (Minimal Intro)",     guitar: true, sub: 0.45, pad: 0.20, padBright: 620,  kalimba: false, pulse: false, sparse: true  };
+      if (c < 12) return { label: "Auto · About (Warm Bloom)",       guitar: true, sub: 0.90, pad: 0.58, padBright: 880,  kalimba: false, pulse: true,  sparse: false };
+      if (c < 24) return { label: "Auto · Projects (Duvet Lift ✨)", guitar: true, sub: 1.00, pad: 1.00, padBright: 1280, kalimba: true,  pulse: true,  sparse: false };
+      return             { label: "Auto · Contact (Peaceful Drift)", guitar: true, sub: 0.55, pad: 0.60, padBright: 720,  kalimba: true,  pulse: false, sparse: true  };
+    }
+    function scheduleStep(audioCtx, graph, stepNum, time, cache, mode, uiCallback) {
+      const barIndex = Math.floor(stepNum / 16), stepInBar = stepNum % 16, chordIdx = barIndex % 4, chord = CHORDS[chordIdx], profile = getSectionProfile(barIndex, mode);
+      const stepDur = (60 / state.bpm) / 4, barDur = stepDur * 16;
+      const t = Math.max(audioCtx.currentTime, time + ((stepInBar%2===1)?stepDur*0.08:0) + (Math.random()-0.5)*0.014);
+      if (profile.guitar) { for (const [s, note, vel, pan] of GUITAR_RIFF[chordIdx]) { if (s===stepInBar) { if (profile.sparse && s>7 && chordIdx!==3) continue; triggerGuitar(audioCtx, graph.gGuitar, t, note, vel, pan, cache); } } }
+      if (stepInBar===0 && profile.sub>0) triggerSub(audioCtx, graph.gSub, time, chord.sub, barDur*0.96, profile.sub);
+      if (stepInBar===0 && profile.pad>0) triggerDuvetPad(audioCtx, graph.gPad, time, chord.pad, barDur*1.05, profile.padBright, profile.pad);
+      if (profile.kalimba) { for (const [s, note, vel, pan] of KALIMBA_HOOK[chordIdx]) { if (s===stepInBar) triggerKalimba(audioCtx, graph.gKalimba, t, note, vel, pan); } }
+      if (profile.pulse && (stepInBar===0 || stepInBar===10)) triggerSoftPulse(audioCtx, graph.gSub, t, stepInBar===0);
+      if (uiCallback && stepInBar===0) setTimeout(() => uiCallback(barIndex, chord.name, profile.label), Math.max(0, (time-audioCtx.currentTime)*1000));
+    }
+    function startPlayback() {
+      if (!ctx) {
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const g = buildAudioGraph(ctx); busGuitar=g.gGuitar; busSub=g.gSub; busPad=g.gPad; busKalimba=g.gKalimba; busNature=g.gNature;
+        analyser = ctx.createAnalyser(); analyser.fftSize = 256; g.output.connect(analyser); analyser.connect(ctx.destination);
+      }
+      if (ctx.state === "suspended") ctx.resume();
+      natureSource = startNatureBed(ctx, busNature, null); currentStep = 0; nextStepTime = ctx.currentTime + 0.08; state.isPlaying = true;
+      const lg = { gGuitar: busGuitar, gSub: busSub, gPad: busPad, gKalimba: busKalimba, gNature: busNature };
+      schedulerTimer = setInterval(() => {
+        const stepDur = (60 / state.bpm) / 4;
+        while (nextStepTime < ctx.currentTime + 0.18) {
+          scheduleStep(ctx, lg, currentStep, nextStepTime, karplusCache, state.sectionMode, (bar, chordName, label) => {
+            if (!state.isPlaying) return;
+            document.getElementById("statusPill").textContent = label;
+            document.getElementById("barCounter").textContent = `Bar ${String((bar%32)+1).padStart(2,"0")} · ${chordName}`;
+          });
+          nextStepTime += stepDur; currentStep++;
+        }
+      }, 35);
+      const btn = document.getElementById("playBtn"); btn.textContent = "■ Stop"; btn.classList.add("playing");
+    }
+    function stopPlayback() {
+      state.isPlaying = false; clearInterval(schedulerTimer);
+      if (natureSource) { try { natureSource.stop(); } catch (_) {} natureSource = null; }
+      const btn = document.getElementById("playBtn"); btn.textContent = "▶ Play Track"; btn.classList.remove("playing");
+      document.getElementById("statusPill").textContent = "Paused · Press Play";
+    }
+    async function exportFullWav() {
+      const btn = document.getElementById("exportBtn"); btn.disabled = true; btn.textContent = "⏳ Rendering WAV...";
+      try {
+        const sr = 44100, stepDur = (60/state.bpm)/4, totalSteps = 32*16, totalSec = totalSteps*stepDur + 4.0;
+        const offline = new OfflineAudioContext(2, Math.ceil(totalSec*sr), sr), graph = buildAudioGraph(offline);
+        graph.output.connect(offline.destination); startNatureBed(offline, graph.gNature, totalSec - 0.5);
+        const oc = new Map(); for (let s=0; s<totalSteps; s++) scheduleStep(offline, graph, s, 0.1+s*stepDur, oc, "auto", null);
+        const rendered = await offline.startRendering();
+        const url = URL.createObjectURL(audioBufferToWav(rendered)); const a = document.createElement("a"); a.href = url; a.download = `sunlit-drift-v1-${state.bpm}bpm.wav`; a.click(); URL.revokeObjectURL(url);
+      } finally { btn.disabled = false; btn.textContent = "⬇ Export Full WAV"; }
+    }
+    function audioBufferToWav(buffer) {
+      const numCh = buffer.numberOfChannels, rate = buffer.sampleRate, len = buffer.length, dataSize = len*numCh*2, ab = new ArrayBuffer(44+dataSize), view = new DataView(ab);
+      const w = (off, str) => { for (let i=0;i<str.length;i++) view.setUint8(off+i, str.charCodeAt(i)); };
+      w(0,"RIFF"); view.setUint32(4,36+dataSize,true); w(8,"WAVE"); w(12,"fmt "); view.setUint32(16,16,true); view.setUint16(20,1,true);
+      view.setUint16(22,numCh,true); view.setUint32(24,rate,true); view.setUint32(28,rate*numCh*2,true); view.setUint16(32,numCh*2,true); view.setUint16(34,16,true); w(36,"data"); view.setUint32(40,dataSize,true);
+      const chs = Array.from({length:numCh}, (_,c)=>buffer.getChannelData(c)); let off = 44;
+      for (let i=0;i<len;i++) for (let c=0;c<numCh;c++) { const s = Math.max(-1,Math.min(1,chs[c][i])); view.setInt16(off, s<0?s*0x8000:s*0x7fff, true); off+=2; }
+      return new Blob([ab], { type: "audio/wav" });
+    }
+    const canvas = document.getElementById("viz"), c2d = canvas.getContext("2d");
+    function drawViz() {
+      requestAnimationFrame(drawViz);
+      const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth*dpr, h = canvas.clientHeight*dpr;
+      if (canvas.width!==w || canvas.height!==h) { canvas.width=w; canvas.height=h; }
+      c2d.clearRect(0,0,w,h);
+      if (!analyser || !state.isPlaying) {
+        const t = performance.now()*0.0012; c2d.beginPath();
+        for (let x=0;x<=w;x+=6) { const y = h*0.55+Math.sin(x*0.008+t)*8*dpr+Math.cos(x*0.004-t*0.7)*5*dpr; x===0?c2d.moveTo(x,y):c2d.lineTo(x,y); }
+        c2d.strokeStyle = "rgba(167,224,195,0.35)"; c2d.lineWidth = 2*dpr; c2d.stroke(); return;
+      }
+      const data = new Uint8Array(analyser.frequencyBinCount); analyser.getByteFrequencyData(data);
+      const grad = c2d.createLinearGradient(0,h,w,0); grad.addColorStop(0,"rgba(167,224,195,0.78)"); grad.addColorStop(0.55,"rgba(242,200,148,0.72)"); grad.addColorStop(1,"rgba(167,224,195,0.55)");
+      const bc = 56, bw = w/bc;
+      for (let i=0;i<bc;i++) { const bh = Math.max(4*dpr, (data[i]/255)*h*0.78); c2d.fillStyle=grad; c2d.beginPath(); c2d.roundRect(i*bw+bw*0.22, h-bh, bw*0.56, bh, 4*dpr); c2d.fill(); }
+    }
+    drawViz();
+    document.getElementById("playBtn").addEventListener("click", () => state.isPlaying ? stopPlayback() : startPlayback());
+    document.getElementById("exportBtn").addEventListener("click", exportFullWav);
+    document.querySelectorAll(".sec-btn").forEach((btn) => btn.addEventListener("click", () => {
+      document.querySelectorAll(".sec-btn").forEach((b) => b.classList.remove("active")); btn.classList.add("active");
+      state.sectionMode = btn.dataset.section; document.getElementById("modeHint").textContent = `Mode: ${btn.querySelector(".sec-name").textContent}`;
+    }));
+    function bindSlider(id, key, scale, busGetter, suffix = "%") {
+      const el = document.getElementById(id), valEl = document.getElementById("val-" + key);
+      el.addEventListener("input", () => {
+        const v = Number(el.value); valEl.textContent = v + suffix;
+        if (key === "bpm") state.bpm = v;
+        else { state.gains[key] = v/100; const bus = busGetter(); if (bus && ctx) bus.gain.setTargetAtTime(state.gains[key]*scale, ctx.currentTime, 0.08); }
+      });
+    }
+    bindSlider("sl-guitar","guitar",0.75,()=>busGuitar); bindSlider("sl-sub","sub",0.72,()=>busSub); bindSlider("sl-pad","pad",0.50,()=>busPad);
+    bindSlider("sl-kalimba","kalimba",0.55,()=>busKalimba); bindSlider("sl-nature","nature",0.16,()=>busNature); bindSlider("sl-bpm","bpm",1,()=>null," BPM");
+  </script>
+</body>
+</html>

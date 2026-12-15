@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sunlit FM — Calm Ghibli × Doraemon Radio</title>
+  <style>
+    :root {
+      --page-bg: #f2f2f2;
+      --cobalt: #0d2bf5;
+      --cobalt-btn: #1c3cff;
+      --cobalt-btn-hover: #2c4aff;
+      --screen-bg: #ffffff;
+      --ink: #111111;
+      --ink-muted: #8a8a93;
+      --ink-zero: #c7c7cc;
+      --needle: #ff2e2e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--page-bg);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px 16px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* =======================================================
+       THE ELECTRIC COBALT FM RADIO WIDGET
+    ======================================================= */
+    .radio-shell {
+      width: 100%;
+      max-width: 368px;
+      background: var(--cobalt);
+      border-radius: 44px;
+      padding: 4px 4px 18px 4px;
+      box-shadow:
+        0 28px 70px rgba(13, 43, 245, 0.22),
+        0 8px 24px rgba(0, 0, 0, 0.08);
+      position: relative;
+      transition: transform 0.25s ease;
+    }
+
+    /* Top White Screen */
+    .screen {
+      background: var(--screen-bg);
+      border-radius: 40px 40px 30px 30px;
+      padding: 26px 22px 0 22px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow: hidden;
+      min-height: 222px;
+      position: relative;
+    }
+
+    .station-location {
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--ink-muted);
+      letter-spacing: -0.01em;
+      margin-bottom: 4px;
+    }
+
+    .freq-display {
+      font-size: 4.35rem;
+      font-weight: 600;
+      line-height: 1.02;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      display: flex;
+      justify-content: center;
+      align-items: baseline;
+    }
+
+    .freq-zero {
+      color: var(--ink-zero);
+      font-weight: 500;
+    }
+
+    .station-name {
+      margin-top: 6px;
+      font-size: 0.94rem;
+      font-weight: 450;
+      color: var(--ink-muted);
+      letter-spacing: -0.01em;
+    }
+
+    /* Pixel-Art Headphone Listener */
+    .pixel-stage {
+      margin-top: auto;
+      padding-top: 14px;
+      height: 70px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .pixel-char {
+      width: 58px;
+      height: 58px;
+      display: block;
+      transform-origin: bottom center;
+    }
+
+    .radio-shell.playing .pixel-char {
+      animation: gentleBob 2.6s ease-in-out infinite;
+    }
+
+    @keyframes gentleBob {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      25% { transform: translateY(-2.5px) rotate(-1.5deg); }
+      50% { transform: translateY(0px) rotate(0deg); }
+      75% { transform: translateY(-2.5px) rotate(1.5deg); }
+    }
+
+    /* =======================================================
+       INTERACTIVE FM TUNING DIAL
+    ======================================================= */
+    .tuner-area {
+      position: relative;
+      height: 78px;
+      margin: 12px 14px 10px 14px;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+      mask-image: linear-gradient(to right, transparent 0%, black 14%, black 86%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, black 14%, black 86%, transparent 100%);
+    }
+
+    .tuner-area:active { cursor: grabbing; }
+
+    .ruler-track {
+      position: absolute;
+      top: 6px;
+      left: 0;
+      height: 64px;
+      will-change: transform;
+    }
+
+    .tick {
+      position: absolute;
+      top: 0;
+      width: 2px;
+      background: rgba(255, 255, 255, 0.38);
+      border-radius: 2px;
+      transform: translateX(-50%);
+    }
+
+    .tick.major {
+      height: 22px;
+      background: rgba(255, 255, 255, 0.92);
+    }
+
+    .tick.mid {
+      height: 15px;
+      background: rgba(255, 255, 255, 0.62);
+    }
+
+    .tick.minor {
+      height: 11px;
+    }
+
+    .tick-label {
+      position: absolute;
+      top: 32px;
+      transform: translateX(-50%);
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.55);
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+    }
+
+    .tick-label.near {
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    /* Center Red Tuning Needle */
+    .needle {
+      position: absolute;
+      left: 50%;
+      top: 5px;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .needle-pill {
+      width: 5px;
+      height: 13px;
+      border-radius: 4px;
+      background: var(--needle);
+      box-shadow: 0 0 10px rgba(255, 46, 46, 0.85);
+    }
+
+    .needle-stem {
+      width: 1.8px;
+      height: 28px;
+      background: linear-gradient(to bottom, var(--needle), rgba(255, 46, 46, 0.25));
+    }
+
+    /* =======================================================
+       BOTTOM TRANSPORT BUTTONS
+    ======================================================= */
+    .controls {
+      display: grid;
+      grid-template-columns: 76px 1fr 76px;
+      gap: 10px;
+      padding: 0 14px;
+    }
+
+    .ctrl-btn {
+      height: 68px;
+      border: none;
+      border-radius: 20px;
+      background: var(--cobalt-btn);
+      color: #ffffff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      transition: background 0.16s ease, transform 0.12s ease;
+    }
+
+    .ctrl-btn:hover { background: var(--cobalt-btn-hover); }
+    .ctrl-btn:active { transform: scale(0.96); }
+
+    .ctrl-btn svg {
+      width: 24px;
+      height: 24px;
+      fill: currentColor;
+    }
+
+    /* =======================================================
+       SUBTLE MINIMAL FOOTER TOOLS (FINE TUNE + STUDIO LINKS)
+    ======================================================= */
+    .below-bar {
+      margin-top: 20px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .mini-pill {
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: #666670;
+      background: #e7e7ea;
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.18s ease;
+    }
+
+    .mini-pill:hover { background: #dcdce2; color: #111; }
+    .mini-pill.active { background: var(--cobalt); color: #fff; border-color: transparent; }
+
+    /* Collapsible Fine-Tune Drawer */
+    .drawer {
+      width: 100%;
+      max-width: 368px;
+      margin-top: 14px;
+      background: #ffffff;
+      border: 1px solid rgba(0, 0, 0, 0.07);
+      border-radius: 24px;
+      padding: 18px 20px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.06);
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .drawer.open { display: flex; }
+
+    .drawer-title {
+      font-size: 0.73rem;
+      font-weight: 650;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: #333;
+      font-weight: 500;
+    }
+
+    .slider-head span:last-child {
+      color: var(--cobalt);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.76rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cobalt);
+      cursor: pointer;
+    }
+
+    .studio-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(0, 0, 0, 0.07);
+    }
+
+    .studio-links a {
+      font-size: 0.74rem;
+      color: #555;
+      text-decoration: none;
+      background: #f2f2f5;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-weight: 500;
+    }
+
+    .studio-links a:hover { background: var(--cobalt); color: #fff; }
+  </style>
+</head>
+<body>
+
+  <!-- ELECTRIC COBALT FM RADIO -->
+  <main class="radio-shell" id="radioShell">
+    <section class="screen">
+      <div class="station-location" id="stationLocation">Blue Sky, F Lydian</div>
+      <div class="freq-display" id="freqDisplay">
+        <span class="freq-zero">0</span><span>88.5</span>
+      </div>
+      <div class="station-name" id="stationName">Sunlit FM · Dissolve</div>
+
+      <!-- Crisp 1-bit Pixel-Art Headphone Character -->
+      <div class="pixel-stage">
+        <svg class="pixel-char" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-label="Listening character">
+          <!-- Headphone band -->
+          <rect x="7" y="2" width="10" height="1" fill="#111"/>
+          <rect x="5" y="3" width="2" height="1" fill="#111"/>
+          <rect x="17" y="3" width="2" height="1" fill="#111"/>
+          <rect x="4" y="4" width="1" height="4" fill="#111"/>
+          <rect x="19" y="4" width="1" height="4" fill="#111"/>
+          <!-- Hair -->
+          <rect x="7" y="4" width="10" height="2" fill="#111"/>
+          <rect x="6" y="5" width="12" height="2" fill="#111"/>
+          <rect x="6" y="7" width="3" height="1" fill="#111"/>
+          <rect x="15" y="7" width="3" height="1" fill="#111"/>
+          <!-- Left earcup -->
+          <rect x="2" y="8" width="4" height="6" fill="#111"/>
+          <rect x="3" y="9" width="2" height="4" fill="#fff"/>
+          <rect x="4" y="10" width="1" height="2" fill="#111"/>
+          <!-- Right earcup -->
+          <rect x="18" y="8" width="4" height="6" fill="#111"/>
+          <rect x="19" y="9" width="2" height="4" fill="#fff"/>
+          <rect x="19" y="10" width="1" height="2" fill="#111"/>
+          <!-- Face outline -->
+          <rect x="6" y="8" width="1" height="8" fill="#111"/>
+          <rect x="17" y="8" width="1" height="8" fill="#111"/>
+          <rect x="7" y="16" width="10" height="1" fill="#111"/>
+          <!-- Eyes -->
+          <rect x="9" y="10" width="1" height="2" fill="#111"/>
+          <rect x="14" y="10" width="1" height="2" fill="#111"/>
+          <!-- Calm Smile -->
+          <rect x="10" y="14" width="4" height="1" fill="#111"/>
+          <rect x="14" y="13" width="1" height="1" fill="#111"/>
+          <!-- Neck & Shoulders -->
+          <rect x="10" y="17" width="1" height="2" fill="#111"/>
+          <rect x="13" y="17" width="1" height="2" fill="#111"/>
+          <rect x="6" y="19" width="12" height="1" fill="#111"/>
+          <rect x="5" y="20" width="14" height="4" fill="#111"/>
+          <rect x="7" y="21" width="10" height="3" fill="#fff"/>
+          <rect x="10" y="20" width="4" height="1" fill="#fff"/>
+        </svg>
+      </div>
+    </section>
+
+    <!-- Interactive Drag-to-Tune FM Ruler -->
+    <div class="tuner-area" id="tunerArea" title="Drag or scroll to tune stations">
+      <div class="ruler-track" id="rulerTrack"></div>
+      <div class="needle">
+        <div class="needle-pill"></div>
+        <div class="needle-stem"></div>
+      </div>
+    </div>
+
+    <!-- Bottom Cobalt Controls -->
+    <div class="controls">
+      <button class="ctrl-btn" id="prevBtn" aria-label="Previous Station">
+        <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+      </button>
+      <button class="ctrl-btn" id="playBtn" aria-label="Play or Pause">
+        <svg id="playIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+      <button class="ctrl-btn" id="nextBtn" aria-label="Next Station">
+        <svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
+      </button>
+    </div>
+  </main>
+
+  <!-- Minimal Optional Controls Below -->
+  <div class="below-bar">
+    <button class="mini-pill" id="tuneToggleBtn">🎛 Fine Tune</button>
+    <span class="mini-pill" id="breathIndicator" style="cursor:default;">🫁 0.1 Hz Breath · Headphones</span>
+  </div>
+
+  <aside class="drawer" id="drawer">
+    <div class="drawer-title">
+      <span>Psychoacoustic Mix</span>
+      <span id="stationCounter">1 / 8</span>
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-head"><span>🧠 Alpha–Theta Binaural</span><span id="val-binaural">55%</span></div>
+      <input id="sl-binaural" type="range" min="0" max="100" value="55" />
+    </div>
+    <div class="slider-row">
+      <div class="slider-head"><span>🎹 Ghibli Felt Piano</span><span id="val-piano">86%</span></div>
+      <input id="sl-piano" type="range" min="0" max="100" value="86" />
+    </div>
+    <div class="slider-row">
+      <div class="slider-head"><span>🪈 Doraemon Flute</span><span id="val-flute">84%</span></div>
+      <input id="sl-flute" type="range" min="0" max="100" value="84" />
+    </div>
+    <div class="slider-row">
+      <div class="slider-head"><span>🍃 Wind Breeze & Koyal</span><span id="val-nature">76%</span></div>
+      <input id="sl-nature" type="range" min="0" max="100" value="76" />
+    </div>
+
+    <div class="studio-links">
+      <a href="dissolve.html">Dissolve Studio</a>
+      <a href="nature-worlds.html">5 Nature Worlds</a>
+      <a href="v1.html">V1 Indie</a>
+      <a href="v2.html">V2 Ghibli</a>
+      <a href="v3.html">V3 Fusion</a>
+    </div>
+  </aside>
+
+  <script>
+    // =========================================================================
+    //  SUNLIT FM — 8 Tunable Psychoacoustic Ghibli × Doraemon Stations
+    // =========================================================================
+
+    const M = {
+      C1:24,D1:26,Eb1:27,E1:28,F1:29,Fs1:30,G1:31,Ab1:32,A1:33,Bb1:34,B1:35,
+      C2:36,D2:38,Eb2:39,E2:40,F2:41,Fs2:42,G2:43,Ab2:44,A2:45,Bb2:46,B2:47,
+      C3:48,Cs3:49,D3:50,Eb3:51,E3:52,F3:53,Fs3:54,G3:55,Ab3:56,A3:57,Bb3:58,B3:59,
+      C4:60,Cs4:61,D4:62,Eb4:63,E4:64,F4:65,Fs4:66,G4:67,Ab4:68,A4:69,Bb4:70,B4:71,
+      C5:72,Cs5:73,D5:74,Eb5:75,E5:76,F5:77,Fs5:78,G5:79,Ab5:80,A5:81,Bb5:82,B5:83,
+      C6:84,D6:86,Eb6:87,E6:88,F6:89,Fs6:90,G6:91,A6:93
+    };
+    const m2f = (m) => 440 * Math.pow(2, (m - 69) / 12);
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+    const STATIONS = [
+      {
+        freq: 88.5, location: "Blue Sky, F Lydian", name: "Sunlit FM · White Clouds",
+        windFreq: 620, koyal: 0.20, rootHz: 174.61, mode: "dissolve",
+        chords: [
+          { sub: M.F1, piano: [M.F3,M.C4,M.E4,M.A4,M.B4], flute: [M.A5,M.G5,M.E5,M.B5], pad: [M.F3,M.A3,M.C4,M.E4] },
+          { sub: M.F1, piano: [M.F3,M.B3,M.D4,M.G4,M.A4], flute: [M.B5,M.A5,M.G5,M.D5], pad: [M.F3,M.B3,M.D4,M.G4] },
+          { sub: M.E1, piano: [M.E3,M.B3,M.D4,M.G4,M.B4], flute: [M.G5,M.E5,M.D5,M.B4], pad: [M.E3,M.G3,M.B3,M.D4] },
+          { sub: M.A1, piano: [M.A2,M.E3,M.B3,M.C4,M.G4], flute: [M.E5,M.C5,M.B4,M.G5], pad: [M.A2,M.E3,M.G3,M.B3] }
+        ]
+      },
+      {
+        freq: 90.2, location: "Koyal Garden, G Maj9", name: "Sunlit FM · Morning Greenery",
+        windFreq: 480, koyal: 0.80, rootHz: 146.83, mode: "dissolve",
+        chords: [
+          { sub: M.G1, piano: [M.G3,M.D4,M.Fs4,M.A4,M.B4], flute: [M.B5,M.A5,M.G5,M.D5], pad: [M.G3,M.B3,M.D4,M.Fs4] },
+          { sub: M.E1, piano: [M.E3,M.B3,M.Fs4,M.G4,M.D5], flute: [M.E5,M.G5,M.B5,M.A5], pad: [M.E3,M.G3,M.B3,M.Fs4] },
+          { sub: M.C2, piano: [M.C3,M.G3,M.B3,M.D4,M.E4],  flute: [M.E5,M.G5,M.A5,M.B5], pad: [M.C3,M.E3,M.G3,M.B3] },
+          { sub: M.D2, piano: [M.D3,M.G3,M.A3,M.C4,M.B4],  flute: [M.A4,M.D5,M.G5,M.Fs5],pad: [M.D3,M.G3,M.A3,M.E4] }
+        ]
+      },
+      {
+        freq: 92.4, location: "Mountain Ridge, C 5ths", name: "Sunlit FM · Cool Peak Wind",
+        windFreq: 370, koyal: 0.28, rootHz: 130.81, mode: "dissolve",
+        chords: [
+          { sub: M.C2, piano: [M.C3,M.G3,M.D4,M.E4,M.B4], flute: [M.G5,M.E5,M.D5,M.C5], pad: [M.C3,M.G3,M.D4,M.E4] },
+          { sub: M.B1, piano: [M.B2,M.G3,M.D4,M.G4,M.A4], flute: [M.D5,M.G5,M.A5,M.E5], pad: [M.B2,M.D3,M.G3,M.D4] },
+          { sub: M.A1, piano: [M.A2,M.E3,M.G3,M.C4,M.D4], flute: [M.A5,M.G5,M.E5,M.D5], pad: [M.A2,M.E3,M.B3,M.C4] },
+          { sub: M.F1, piano: [M.F3,M.C4,M.E4,M.A4,M.B4], flute: [M.C5,M.E5,M.B5,M.A5], pad: [M.F3,M.A3,M.C4,M.E4] }
+        ]
+      },
+      {
+        freq: 94.8, location: "Flower Meadow, D Maj", name: "Sunlit FM · Dancing Petals",
+        windFreq: 560, koyal: 0.48, rootHz: 146.83, mode: "dissolve",
+        chords: [
+          { sub: M.D2, piano: [M.D3,M.A3,M.E4,M.Fs4,M.A4], flute: [M.Fs5,M.A5,M.E5,M.D5], pad: [M.D3,M.A3,M.Cs4,M.Fs4] },
+          { sub: M.G1, piano: [M.G3,M.D4,M.Fs4,M.A4,M.B4], flute: [M.B4,M.D5,M.G5,M.Fs5], pad: [M.G3,M.B3,M.D4,M.Fs4] },
+          { sub: M.G1, piano: [M.G3,M.D4,M.E4,M.Bb4,M.D5], flute: [M.Bb4,M.D5,M.E5,M.A4], pad: [M.G3,M.Bb3,M.D4,M.E4] },
+          { sub: M.D2, piano: [M.D3,M.A3,M.Cs4,M.E4,M.Fs4],flute: [M.Fs5,M.E5,M.D5,M.A4], pad: [M.D3,M.A3,M.Cs4,M.Fs4] }
+        ]
+      },
+      {
+        freq: 96.5, location: "Golden Home, E♭ Maj", name: "Sunlit FM · Open Arms",
+        windFreq: 420, koyal: 0.22, rootHz: 155.56, mode: "dissolve",
+        chords: [
+          { sub: M.Eb2,piano: [M.Eb3,M.Bb3,M.F4,M.G4,M.Bb4], flute: [M.G5,M.F5,M.Eb5,M.Bb4], pad: [M.Eb3,M.G3,M.Bb3,M.D4] },
+          { sub: M.Ab1,piano: [M.Ab2,M.Eb3,M.G3,M.Bb3,M.C4], flute: [M.C5,M.Eb5,M.G5,M.F5],  pad: [M.Ab2,M.C3,M.Eb3,M.G3] },
+          { sub: M.Ab1,piano: [M.Ab2,M.Eb3,M.F3,M.B3,M.Eb4], flute: [M.B4,M.Eb5,M.F5,M.G5],  pad: [M.Ab2,M.B2,M.Eb3,M.F3] },
+          { sub: M.Eb2,piano: [M.Eb3,M.Bb3,M.D4,M.F4,M.G4],  flute: [M.G5,M.F5,M.Eb5,M.D5],  pad: [M.Eb3,M.G3,M.Bb3,M.D4] }
+        ]
+      },
+      {
+        freq: 98.1, location: "Portfolio V1, D Maj9", name: "Sunlit Drift · 5-0-7 Guitar",
+        windFreq: 520, koyal: 0.15, rootHz: 146.83, mode: "guitar",
+        chords: [
+          { sub: M.D2, piano: [M.D3,M.A3,M.E4,M.Fs4,M.A4], flute: [M.Fs5,M.E5,M.D5], pad: [M.D3,M.A3,M.Cs4,M.Fs4] },
+          { sub: M.B1, piano: [M.B2,M.Fs3,M.Cs4,M.D4,M.A4],flute: [M.D5,M.Cs5,M.A4], pad: [M.B2,M.Fs3,M.A3,M.D4] },
+          { sub: M.G1, piano: [M.G3,M.D4,M.Fs4,M.A4,M.B4], flute: [M.B4,M.D5,M.G5],  pad: [M.G3,M.B3,M.D4,M.Fs4] },
+          { sub: M.A1, piano: [M.A2,M.E3,M.Fs3,M.B3,M.Cs4],flute: [M.E5,M.D5,M.Cs5], pad: [M.A2,M.E3,M.Fs3,M.Cs4] }
+        ]
+      },
+      {
+        freq: 100.4, location: "Portfolio V2, Ghibli", name: "Sunlit Home · Doraemon Flute",
+        windFreq: 460, koyal: 0.35, rootHz: 146.83, mode: "dissolve",
+        chords: [
+          { sub: M.D2, piano: [M.D3,M.A3,M.E4,M.Fs4,M.A4], flute: [M.Fs5,M.E5,M.D5,M.A4], pad: [M.D3,M.A3,M.Cs4,M.Fs4] },
+          { sub: M.Fs1,piano: [M.Fs3,M.Cs4,M.E4,M.A4,M.Cs5],flute: [M.Cs5,M.E5,M.D5],     pad: [M.Fs3,M.A3,M.Cs4,M.E4] },
+          { sub: M.G1, piano: [M.G3,M.D4,M.E4,M.Bb4,M.D5], flute: [M.B4,M.Bb4,M.A4],      pad: [M.G3,M.Bb3,M.D4,M.E4] },
+          { sub: M.D2, piano: [M.D3,M.A3,M.Cs4,M.E4,M.Fs4],flute: [M.Fs4,M.A4,M.D5],      pad: [M.D3,M.A3,M.Cs4,M.Fs4] }
+        ]
+      },
+      {
+        freq: 102.7, location: "Portfolio V3, Fusion", name: "Golden Hour Arms · Elite",
+        windFreq: 490, koyal: 0.30, rootHz: 146.83, mode: "guitar",
+        chords: [
+          { sub: M.D2, piano: [M.D3,M.A3,M.E4,M.Fs4,M.A4], flute: [M.Fs5,M.A5,M.E5,M.D5], pad: [M.D3,M.A3,M.Cs4,M.Fs4] },
+          { sub: M.B1, piano: [M.B2,M.Fs3,M.Cs4,M.D4,M.A4],flute: [M.Fs5,M.A5,M.D5],      pad: [M.B2,M.Fs3,M.A3,M.D4] },
+          { sub: M.G1, piano: [M.G3,M.D4,M.E4,M.Bb4,M.D5], flute: [M.B4,M.Bb4,M.A4],      pad: [M.G3,M.Bb3,M.D4,M.E4] },
+          { sub: M.D2, piano: [M.D3,M.A3,M.Cs4,M.E4,M.Fs4],flute: [M.Fs5,M.E5,M.D5],      pad: [M.D3,M.A3,M.Cs4,M.Fs4] }
+        ]
+      }
+    ];
+
+    // Ruler Configuration (86.0 to 105.0 FM, 64px per 1.0 MHz)
+    const MIN_FREQ = 86.0, MAX_FREQ = 105.0, PX_PER_MHZ = 76;
+    const state = {
+      isPlaying: false,
+      stationIdx: 0,
+      currentFreq: STATIONS[0].freq,
+      chordIdx: 0,
+      gains: { binaural: 0.55, piano: 0.86, flute: 0.84, nature: 0.76 }
+    };
+
+    // Build FM Ruler Ticks
+    const rulerTrack = document.getElementById("rulerTrack");
+    const tunerArea = document.getElementById("tunerArea");
+    const labels = [];
+
+    for (let f10 = MIN_FREQ * 10; f10 <= MAX_FREQ * 10; f10 += 2) {
+      const f = f10 / 10;
+      const x = (f - MIN_FREQ) * PX_PER_MHZ;
+      const isWhole = (f10 % 10 === 0);
+      const isHalf = (f10 % 10 === 5);
+
+      const tick = document.createElement("div");
+      tick.className = "tick " + (isWhole ? "major" : (isHalf ? "mid" : "minor"));
+      tick.style.left = x + "px";
+      rulerTrack.appendChild(tick);
+
+      if (isWhole) {
+        const lbl = document.createElement("div");
+        lbl.className = "tick-label";
+        lbl.textContent = String(Math.round(f));
+        lbl.style.left = x + "px";
+        rulerTrack.appendChild(lbl);
+        labels.push({ freq: f, el: lbl });
+      }
+    }
+
+    function formatFreqHTML(freq) {
+      const s = freq.toFixed(1);
+      if (freq < 100) {
+        return `<span class="freq-zero">0</span><span>${s}</span>`;
+      }
+      return `<span>${s}</span>`;
+    }
+
+    function renderDial(freq, animate = true) {
+      const centerOffset = tunerArea.clientWidth / 2;
+      const targetX = centerOffset - (freq - MIN_FREQ) * PX_PER_MHZ;
+      rulerTrack.style.transition = animate ? "transform 0.42s cubic-bezier(0.22, 1, 0.36, 1)" : "none";
+      rulerTrack.style.transform = `translateX(${targetX}px)`;
+      document.getElementById("freqDisplay").innerHTML = formatFreqHTML(freq);
+      labels.forEach((item) => {
+        item.el.classList.toggle("near", Math.abs(item.freq - freq) < 0.85);
+      });
+    }
+
+    function selectStation(idx, animate = true) {
+      state.stationIdx = (idx + STATIONS.length) % STATIONS.length;
+      const st = STATIONS[state.stationIdx];
+      state.currentFreq = st.freq;
+      state.chordIdx = 0;
+
+      document.getElementById("stationLocation").textContent = st.location;
+      document.getElementById("stationName").textContent = st.name;
+      document.getElementById("stationCounter").textContent = `${state.stationIdx + 1} / ${STATIONS.length}`;
+      renderDial(st.freq, animate);
+
+      if (ctx && state.isPlaying) {
+        playTuningClick();
+        if (windFilter) windFilter.frequency.setTargetAtTime(st.windFreq, ctx.currentTime, 0.6);
+        if (binauralL && binauralR) {
+          binauralL.frequency.setTargetAtTime(st.rootHz, ctx.currentTime, 0.9);
+          binauralR.frequency.setTargetAtTime(st.rootHz + 6.5, ctx.currentTime, 0.9);
+        }
+      }
+    }
+
+    // Drag & Scroll Interaction on Tuning Dial
+    let isDragging = false, dragStartX = 0, dragStartFreq = 88.5;
+    tunerArea.addEventListener("pointerdown", (e) => {
+      isDragging = true;
+      dragStartX = e.clientX;
+      dragStartFreq = state.currentFreq;
+      tunerArea.setPointerCapture(e.pointerId);
+    });
+    tunerArea.addEventListener("pointermove", (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - dragStartX;
+      const nextF = Math.max(87.5, Math.min(103.5, dragStartFreq - dx / PX_PER_MHZ));
+      state.currentFreq = nextF;
+      renderDial(nextF, false);
+    });
+    function endDrag() {
+      if (!isDragging) return;
+      isDragging = false;
+      // Snap to nearest station
+      let bestIdx = 0, bestDist = Infinity;
+      STATIONS.forEach((s, i) => {
+        const d = Math.abs(s.freq - state.currentFreq);
+        if (d < bestDist) { bestDist = d; bestIdx = i; }
+      });
+      selectStation(bestIdx, true);
+    }
+    tunerArea.addEventListener("pointerup", endDrag);
+    tunerArea.addEventListener("pointercancel", endDrag);
+    tunerArea.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      selectStation(state.stationIdx + (e.deltaY > 0 ? 1 : -1), true);
+    }, { passive: false });
+
+    // =========================================================================
+    //  PSYCHOACOUSTIC WEB AUDIO ENGINE (Near / Mid / Far 3D + 0.1 Hz Breath)
+    // =========================================================================
+    let ctx = null, busPiano, busFlute, busNature, busWarmth, busBinaural;
+    let windSrc = null, windFilter = null, binauralL = null, binauralR = null;
+    let timers = [], guitarCache = new Map();
+
+    function clearTimers() { timers.forEach(t => clearTimeout(t)); timers = []; }
+
+    function createHorizonIR(audioCtx, duration = 4.8, decay = 2.2) {
+      const rate = audioCtx.sampleRate, len = Math.floor(rate * duration), ir = audioCtx.createBuffer(2, len, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch); let lp = 0;
+        for (let i = 0; i < len; i++) {
+          lp = lp * 0.83 + (Math.random()*2-1) * 0.17;
+          const pre = i < rate * 0.035 ? i / (rate * 0.035) : 1;
+          d[i] = lp * pre * Math.pow(1 - i/len, decay) * 0.86;
+        }
+      }
+      return ir;
+    }
+
+    function playTuningClick() {
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator(); osc.type = "sine";
+      osc.frequency.setValueAtTime(920, now); osc.frequency.exponentialRampToValueAtTime(280, now + 0.03);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.06, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
+      osc.connect(g); g.connect(ctx.destination); osc.start(now); osc.stop(now + 0.04);
+    }
+
+    function initAudio() {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const master = ctx.createGain(); master.gain.value = 0.94;
+      const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 20; comp.ratio.value = 2.5;
+
+      const rev = ctx.createConvolver(); rev.buffer = createHorizonIR(ctx, 4.8, 2.2);
+      const revRet = ctx.createGain(); revRet.gain.value = 0.52;
+      rev.connect(revRet); revRet.connect(master);
+
+      // 3D Depth Routing
+      const near = ctx.createGain(); near.connect(master);
+      const n2r = ctx.createGain(); n2r.gain.value = 0.18; near.connect(n2r); n2r.connect(rev);
+
+      const mid = ctx.createGain(); mid.connect(master);
+      const m2r = ctx.createGain(); m2r.gain.value = 0.48; mid.connect(m2r); m2r.connect(rev);
+
+      const far = ctx.createGain(); far.gain.value = 0.25; far.connect(master);
+      const f2r = ctx.createGain(); f2r.gain.value = 0.92; far.connect(f2r); f2r.connect(rev);
+
+      busPiano = ctx.createGain(); busPiano.gain.value = state.gains.piano * 0.78;
+      const pLP = ctx.createBiquadFilter(); pLP.type = "lowpass"; pLP.frequency.value = 2250;
+      busPiano.connect(pLP); pLP.connect(near);
+
+      busFlute = ctx.createGain(); busFlute.gain.value = state.gains.flute * 0.55;
+      busFlute.connect(mid);
+
+      busWarmth = ctx.createGain(); busWarmth.gain.value = 0.56;
+      busWarmth.connect(mid);
+
+      busNature = ctx.createGain(); busNature.gain.value = state.gains.nature * 0.56;
+      busNature.connect(far);
+
+      // Pure Stereo Alpha–Theta Binaural Warmth (6.5 Hz)
+      busBinaural = ctx.createGain(); busBinaural.gain.value = state.gains.binaural * 0.08;
+      const merger = ctx.createChannelMerger(2);
+      const rootHz = STATIONS[state.stationIdx].rootHz;
+      binauralL = ctx.createOscillator(); binauralL.type = "sine"; binauralL.frequency.value = rootHz;
+      binauralR = ctx.createOscillator(); binauralR.type = "sine"; binauralR.frequency.value = rootHz + 6.5;
+      binauralL.connect(merger, 0, 0); binauralR.connect(merger, 0, 1);
+      merger.connect(busBinaural); busBinaural.connect(master);
+      binauralL.start(); binauralR.start();
+
+      master.connect(comp); comp.connect(ctx.destination);
+    }
+
+    function startWind() {
+      const rate = ctx.sampleRate, len = rate * 14, buf = ctx.createBuffer(2, len, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = buf.getChannelData(ch); let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < len; i++) {
+          const w = Math.random()*2-1;
+          b0=0.997*b0+w*0.029; b1=0.985*b1+w*0.032; b2=0.950*b2+w*0.048;
+          d[i] = (b0+b1+b2)*0.34*(0.62+0.38*Math.sin((i/rate)*0.26+ch*2.1));
+        }
+      }
+      windSrc = ctx.createBufferSource(); windSrc.buffer = buf; windSrc.loop = true;
+      windFilter = ctx.createBiquadFilter(); windFilter.type = "bandpass";
+      windFilter.frequency.value = STATIONS[state.stationIdx].windFreq; windFilter.Q.value = 0.52;
+      const wg = ctx.createGain(); wg.gain.value = 0.25;
+      windSrc.connect(windFilter); windFilter.connect(wg); wg.connect(busNature);
+      windSrc.start();
+    }
+
+    function playFeltPiano(midiNote, vel, durSec, panVal) {
+      const now = ctx.currentTime + 0.04, freq = m2f(midiNote);
+      const o1 = ctx.createOscillator(); o1.type = "triangle"; o1.frequency.setValueAtTime(freq, now);
+      const o2 = ctx.createOscillator(); o2.type = "sine"; o2.frequency.setValueAtTime(freq*2, now);
+      const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.18, now); g2.gain.exponentialRampToValueAtTime(0.01, now + durSec*0.6);
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, now); env.gain.linearRampToValueAtTime(vel*0.36, now+0.024);
+      env.gain.exponentialRampToValueAtTime(vel*0.14, now+0.6); env.gain.exponentialRampToValueAtTime(0.0001, now+durSec);
+      const pan = ctx.createStereoPanner(); pan.pan.setValueAtTime(panVal, now);
+      o1.connect(env); o2.connect(g2); g2.connect(env); env.connect(pan); pan.connect(busPiano);
+      o1.start(now); o2.start(now); o1.stop(now+durSec+0.1); o2.stop(now+durSec+0.1);
+    }
+
+    function playFluteNote(midiNote, offset, durSec, vel, panVal) {
+      const t = ctx.currentTime + 0.05 + offset, freq = m2f(midiNote);
+      const osc = ctx.createOscillator(); osc.type = "sine";
+      osc.frequency.setValueAtTime(freq*0.991, t); osc.frequency.exponentialRampToValueAtTime(freq, t+0.11);
+      const over = ctx.createOscillator(); over.type = "triangle"; over.frequency.setValueAtTime(freq*2, t);
+      const og = ctx.createGain(); og.gain.setValueAtTime(0.065, t);
+      const vib = ctx.createOscillator(); vib.type = "sine"; vib.frequency.setValueAtTime(4.9, t);
+      const vd = ctx.createGain(); vd.gain.setValueAtTime(0.01, t); vd.gain.linearRampToValueAtTime(freq*0.0065, t+Math.min(0.55, durSec*0.5));
+      vib.connect(vd); vd.connect(osc.frequency);
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, t); env.gain.linearRampToValueAtTime(vel*0.30, t+0.20);
+      env.gain.setValueAtTime(vel*0.26, t+Math.max(0.28, durSec-0.32)); env.gain.exponentialRampToValueAtTime(0.0001, t+durSec+0.32);
+      const pan = ctx.createStereoPanner(); pan.pan.setValueAtTime(panVal, t);
+      osc.connect(env); over.connect(og); og.connect(env); env.connect(pan); pan.connect(busFlute);
+      const stopAt = t + durSec + 0.38; osc.start(t); over.start(t); vib.start(t); osc.stop(stopAt); over.stop(stopAt); vib.stop(stopAt);
+    }
+
+    function playBreathPad(chord, durSec) {
+      const now = ctx.currentTime + 0.05;
+      const subOsc = ctx.createOscillator(); subOsc.type = "sine"; subOsc.frequency.setValueAtTime(m2f(chord.sub), now);
+      const subEnv = ctx.createGain();
+      subEnv.gain.setValueAtTime(0.0001, now); subEnv.gain.linearRampToValueAtTime(0.42, now+durSec*0.35);
+      subEnv.gain.setValueAtTime(0.36, now+durSec*0.72); subEnv.gain.exponentialRampToValueAtTime(0.0001, now+durSec+0.8);
+      subOsc.connect(subEnv); subEnv.connect(busWarmth); subOsc.start(now); subOsc.stop(now+durSec+0.9);
+
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass";
+      lp.frequency.setValueAtTime(360, now); lp.frequency.linearRampToValueAtTime(960, now+durSec*0.46); lp.frequency.linearRampToValueAtTime(420, now+durSec);
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, now); env.gain.linearRampToValueAtTime(0.11, now+durSec*0.42);
+      env.gain.setValueAtTime(0.09, now+durSec*0.72); env.gain.exponentialRampToValueAtTime(0.0001, now+durSec+1.1);
+      lp.connect(env); env.connect(busWarmth);
+      chord.pad.forEach((m, i) => {
+        const f = m2f(m);
+        [-4.5, 4.5].forEach((det) => {
+          const o = ctx.createOscillator(); o.type = i===0?"triangle":"sawtooth";
+          o.frequency.setValueAtTime(f, now); o.detune.setValueAtTime(det, now);
+          o.connect(lp); o.start(now); o.stop(now+durSec+1.2);
+        });
+      });
+    }
+
+    function playKoyal() {
+      const now = ctx.currentTime + 0.08, panVal = Math.random() > 0.5 ? rand(0.45, 0.8) : rand(-0.8, -0.45);
+      [{ off:0, f1:870, f2:1270, dur:0.35, amp:0.22 }, { off:0.65, f1:950, f2:1400, dur:0.39, amp:0.26 }].forEach((c) => {
+        const t = now + c.off, osc = ctx.createOscillator(); osc.type = "sine";
+        osc.frequency.setValueAtTime(c.f1, t); osc.frequency.exponentialRampToValueAtTime(c.f2, t+c.dur*0.72);
+        const env = ctx.createGain(); env.gain.setValueAtTime(0.0001, t); env.gain.linearRampToValueAtTime(c.amp, t+0.08); env.gain.exponentialRampToValueAtTime(0.0001, t+c.dur);
+        const pan = ctx.createStereoPanner(); pan.pan.setValueAtTime(panVal, t);
+        osc.connect(env); env.connect(pan); pan.connect(busNature); osc.start(t); osc.stop(t+c.dur+0.06);
+      });
+    }
+
+    function playChime(midiNote) {
+      const now = ctx.currentTime + 0.05, osc = ctx.createOscillator(); osc.type = "sine"; osc.frequency.setValueAtTime(m2f(midiNote), now);
+      const env = ctx.createGain(); env.gain.setValueAtTime(0.0001, now); env.gain.linearRampToValueAtTime(0.26, now+0.012); env.gain.exponentialRampToValueAtTime(0.0001, now+2.6);
+      const pan = ctx.createStereoPanner(); pan.pan.setValueAtTime(Math.random()>0.5?rand(0.4,0.75):rand(-0.75,-0.4), now);
+      osc.connect(env); env.connect(pan); pan.connect(busNature); osc.start(now); osc.stop(now+2.7);
+    }
+
+    // Asynchronous Timeless Loops
+    function currentChord() {
+      const st = STATIONS[state.stationIdx];
+      return st.chords[state.chordIdx % st.chords.length];
+    }
+
+    function loopBreath() {
+      if (!state.isPlaying) return;
+      const st = STATIONS[state.stationIdx], ch = currentChord();
+      playBreathPad(ch, 10.0);
+      playFeltPiano(ch.piano[0], 0.72, 4.2, -0.22);
+      state.chordIdx = (state.chordIdx + 1) % st.chords.length;
+      timers.push(setTimeout(loopBreath, 10000));
+    }
+
+    function loopPiano() {
+      if (!state.isPlaying) return;
+      const st = STATIONS[state.stationIdx], ch = currentChord();
+      // If guitar station (V1/V3), weave the 5-0-7 (D-A-E) / 4-5-4-5 motif softly!
+      const notes = (st.mode === "guitar" && Math.random() > 0.4)
+        ? [M.D4, M.A3, M.E4]
+        : [pick(ch.piano), pick(ch.piano), pick(ch.piano)];
+      notes.forEach((n, i) => {
+        timers.push(setTimeout(() => {
+          if (!state.isPlaying) return;
+          playFeltPiano(n, rand(0.52, 0.76), rand(2.8, 4.2), Math.max(-0.48, Math.min(0.48, (n - 64) * 0.026)));
+        }, i * rand(320, 620)));
+      });
+      timers.push(setTimeout(loopPiano, rand(2800, 4800)));
+    }
+
+    function loopFlute() {
+      if (!state.isPlaying) return;
+      const ch = currentChord(), len = Math.random() > 0.4 ? 3 : 2, pan = rand(-0.20, 0.30);
+      let cursor = 0;
+      for (let i = 0; i < len; i++) {
+        const dur = rand(1.4, 2.5);
+        playFluteNote(pick(ch.flute), cursor, dur, rand(0.62, 0.78), pan);
+        cursor += dur * 0.92;
+      }
+      timers.push(setTimeout(loopFlute, (cursor + rand(5.2, 9.6)) * 1000));
+    }
+
+    function loopNature() {
+      if (!state.isPlaying) return;
+      const st = STATIONS[state.stationIdx], ch = currentChord();
+      if (Math.random() < st.koyal * 0.55) playKoyal();
+      else playChime(pick(ch.piano) + 12);
+      timers.push(setTimeout(loopNature, rand(5200, 9200)));
+    }
+
+    function startRadio() {
+      if (!ctx) initAudio();
+      if (ctx.state === "suspended") ctx.resume();
+      state.isPlaying = true;
+      document.getElementById("radioShell").classList.add("playing");
+      document.getElementById("playIcon").innerHTML = '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>';
+
+      startWind();
+      loopBreath();
+      timers.push(setTimeout(loopPiano, 900));
+      timers.push(setTimeout(loopFlute, 3200));
+      timers.push(setTimeout(loopNature, 5800));
+    }
+
+    function stopRadio() {
+      state.isPlaying = false;
+      clearTimers();
+      if (windSrc) { try { windSrc.stop(); } catch (_) {} windSrc = null; }
+      document.getElementById("radioShell").classList.remove("playing");
+      document.getElementById("playIcon").innerHTML = '<path d="M8 5v14l11-7z"/>';
+    }
+
+    // Button & Keyboard Controls
+    document.getElementById("playBtn").addEventListener("click", () => state.isPlaying ? stopRadio() : startRadio());
+    document.getElementById("prevBtn").addEventListener("click", () => selectStation(state.stationIdx - 1, true));
+    document.getElementById("nextBtn").addEventListener("click", () => selectStation(state.stationIdx + 1, true));
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space") { e.preventDefault(); state.isPlaying ? stopRadio() : startRadio(); }
+      if (e.code === "ArrowRight") selectStation(state.stationIdx + 1, true);
+      if (e.code === "ArrowLeft") selectStation(state.stationIdx - 1, true);
+    });
+
+    // Fine Tune Drawer Toggle & Sliders
+    const tuneBtn = document.getElementById("tuneToggleBtn");
+    const drawer = document.getElementById("drawer");
+    tuneBtn.addEventListener("click", () => {
+      const open = drawer.classList.toggle("open");
+      tuneBtn.classList.toggle("active", open);
+    });
+
+    function bindSlider(id, key, scale, getter) {
+      const el = document.getElementById(id), valEl = document.getElementById("val-" + key);
+      el.addEventListener("input", () => {
+        const v = Number(el.value); valEl.textContent = v + "%";
+        state.gains[key] = v / 100;
+        const g = getter(); if (g && ctx) g.gain.setTargetAtTime(state.gains[key] * scale, ctx.currentTime, 0.12);
+      });
+    }
+    bindSlider("sl-binaural", "binaural", 0.08, () => busBinaural);
+    bindSlider("sl-piano",    "piano",    0.78, () => busPiano);
+    bindSlider("sl-flute",    "flute",    0.55, () => busFlute);
+    bindSlider("sl-nature",   "nature",   0.56, () => busNature);
+
+    // Initialize Dial Position
+    window.addEventListener("resize", () => renderDial(state.currentFreq, false));
+    selectStation(0, false);
+  </script>
+</body>
+</html>
